@@ -47,6 +47,10 @@ export const DIRECTORY_FILTERS = z.object({
 
 export type DirectoryFilters = z.infer<typeof DIRECTORY_FILTERS>;
 
+// Browsers may not read contact_phone or ktp_path (column grants, R-11), so name columns instead of "*".
+const PUBLIC_COLUMNS =
+  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_weight, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason";
+
 const PUBLIC_STATUSES: ReportStatus[] = ["published"];
 
 function escapeLike(value: string) {
@@ -55,7 +59,7 @@ function escapeLike(value: string) {
 
 export async function listDirectory(filters: DirectoryFilters) {
   const supabase = await supabaseServer();
-  let query = supabase.from("reports").select("*").in("status", PUBLIC_STATUSES);
+  let query = supabase.from("reports").select(PUBLIC_COLUMNS).in("status", PUBLIC_STATUSES);
 
   if (filters.status === "dicari") query = query.eq("kind", "missing");
   if (filters.status === "ditemukan") query = query.eq("kind", "found");
@@ -94,7 +98,7 @@ export async function directoryStats() {
 
 export async function getPublicReport(caseCode: string) {
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.from("reports").select("*").eq("case_code", caseCode).maybeSingle();
+  const { data, error } = await supabase.from("reports").select(PUBLIC_COLUMNS).eq("case_code", caseCode).maybeSingle();
   if (error) throw error;
   return data as Report | null;
 }

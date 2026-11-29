@@ -1,0 +1,33 @@
+// R-11 acceptance check: with the public anon key, contact_phone and ktp_path must be unreadable
+// while the public columns still work. Reads NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY
+// from the environment, so the same script runs against local Supabase and the cloud project:
+//   node --env-file=.env.local scripts/check-anon-privacy.mjs
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+if (!url || !key) {
+  console.error("Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.");
+  process.exit(2);
+}
+
+async function select(columns) {
+  const res = await fetch(`${url}/rest/v1/reports?select=${columns}&limit=5`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+let failed = false;
+for (const column of ["contact_phone", "ktp_path", "*"]) {
+  const r = await select(column);
+  const leaked = r.status === 200 && Array.isArray(r.body) && r.body.some((row) => row.contact_phone || row.ktp_path);
+  const ok = r.status !== 200 || !leaked;
+  if (!ok) failed = true;
+  console.log(`${ok ? "PASS" : "FAIL"}  select=${column}  -> HTTP ${r.status}${leaked ? " (private data returned)" : ""}`);
+}
+
+const pub = await select("case_code,full_name,city");
+const pubOk = pub.status === 200 && Array.isArray(pub.body);
+if (!pubOk) failed = true;
+console.log(`${pubOk ? "PASS" : "FAIL"}  public columns still readable -> HTTP ${pub.status}, ${Array.isArray(pub.body) ? pub.body.length : 0} rows`);
+
+process.exit(failed ? 1 : 0);
