@@ -2,6 +2,8 @@ import { z } from "zod";
 import { PRICING } from "@/config/pricing";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+// Images are shrunk in the browser; PDFs cannot be, and one request must stay under Vercel's 4.5 MB.
+export const MAX_PDF_BYTES = 3 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png"];
 export const KTP_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 
@@ -23,7 +25,8 @@ const file = (types: string[], label: string) =>
     .instanceof(File)
     .refine((f) => f.size > 0, `${label} wajib diunggah.`)
     .refine((f) => f.size <= MAX_UPLOAD_BYTES, `${label} maksimal 10 MB.`)
-    .refine((f) => types.includes(f.type), `Format ${label.toLowerCase()} tidak didukung.`);
+    .refine((f) => types.includes(f.type), `Format ${label.toLowerCase()} tidak didukung.`)
+    .refine((f) => f.type !== "application/pdf" || f.size <= MAX_PDF_BYTES, `${label} PDF maksimal 3 MB.`);
 
 const optionalFile = (types: string[], label: string) =>
   z
@@ -31,7 +34,8 @@ const optionalFile = (types: string[], label: string) =>
     .optional()
     .transform((f) => (f && f.size > 0 ? f : undefined))
     .refine((f) => !f || f.size <= MAX_UPLOAD_BYTES, `${label} maksimal 10 MB.`)
-    .refine((f) => !f || types.includes(f.type), `Format ${label.toLowerCase()} tidak didukung.`);
+    .refine((f) => !f || types.includes(f.type), `Format ${label.toLowerCase()} tidak didukung.`)
+    .refine((f) => !f || f.type !== "application/pdf" || f.size <= MAX_PDF_BYTES, `${label} PDF maksimal 3 MB.`);
 
 const phone = z
   .string()
