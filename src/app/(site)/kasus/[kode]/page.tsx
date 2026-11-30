@@ -8,7 +8,7 @@ import { LocationMap } from "@/components/location-map";
 import { ShareCase } from "@/components/share-case";
 import { StatusBadge } from "@/components/status-badge";
 import { formatRupiah } from "@/lib/fees";
-import { formatEventDate, formatLongDate, getActiveBounty, getPublicReport, type Report } from "@/lib/reports";
+import { formatEventDate, formatLongDate, getActiveBounty, getClosedCase, getPublicReport, type Report } from "@/lib/reports";
 import { HoaxReport } from "./hoax-report";
 
 function Facts({ items }: { items: [string, string | null][] }) {
@@ -39,8 +39,13 @@ export default function CasePage({ params }: PageProps<"/kasus/[kode]">) {
 }
 
 async function Case({ params }: { params: PageProps<"/kasus/[kode]">["params"] }) {
-  const report = await getPublicReport((await params).kode);
-  if (!report) notFound();
+  const kode = (await params).kode;
+  const report = await getPublicReport(kode);
+  if (!report) {
+    const closed = await getClosedCase(kode);
+    if (!closed) notFound();
+    return <ClosedCase caseCode={closed.case_code} resolved={closed.status === "resolved"} />;
+  }
   return report.kind === "missing" ? <MissingCase report={report} /> : <FoundCase report={report} />;
 }
 
@@ -206,6 +211,22 @@ function FoundCase({ report }: { report: Report }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ClosedCase({ caseCode, resolved }: { caseCode: string; resolved: boolean }) {
+  return (
+    <div className="mx-auto max-w-[640px] px-[14px] py-[80px] text-center">
+      <p className="eyebrow text-[10px]">Kasus #{caseCode}</p>
+      <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.02em]">{resolved ? "Kasus ini sudah selesai." : "Laporan ini sudah ditarik."}</h1>
+      <p className="mt-[10px] text-[13px] text-muted">
+        {resolved
+          ? "Keluarga telah mengonfirmasi pertemuan kembali. Untuk melindungi privasinya, data dan foto tidak lagi ditampilkan."
+          : "Pelapor menarik laporan ini. Data dan fotonya tidak lagi ditampilkan."}{" "}
+        Terima kasih kepada semua yang ikut membagikan.
+      </p>
+      <Link href="/" className="btn btn-ghost mt-[20px]">Kembali ke direktori</Link>
     </div>
   );
 }

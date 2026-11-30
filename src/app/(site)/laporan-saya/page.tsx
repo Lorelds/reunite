@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { formatRupiah } from "@/lib/fees";
 import { formatEventDate, type Report, type ReportStatus } from "@/lib/reports";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
-import { archiveReport } from "./actions";
+import { privatePhotoUrls } from "@/lib/case-closing";
 
 export const metadata = { title: "Laporan Saya — REUNITE" };
 
@@ -22,7 +22,9 @@ const STATUS_LABEL: Record<ReportStatus, [string, string]> = {
 type Row = Report & { bounties: { amount_idr: number; status: string } | null; sightings: { count: number }[] };
 
 async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
-  const paid = (await searchParams).bayar === "berhasil";
+  const sp = await searchParams;
+  const paid = sp.bayar === "berhasil";
+  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
     .from("reports")
@@ -33,6 +35,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const active = rows.filter((r) => ["pending_review", "published"].includes(r.status)).length;
   const tips = rows.reduce((n, r) => n + (r.sightings[0]?.count ?? 0), 0);
   const escrow = rows.reduce((n, r) => n + (r.bounties?.status === "active" ? r.bounties.amount_idr : 0), 0);
+  const privateUrls = await privatePhotoUrls(rows.filter((r) => !r.photo_url).map((r) => r.photo_private_path ?? null));
 
   return (
     <>
@@ -40,6 +43,9 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
         <p role="status" className="mb-[18px] rounded-card border border-found/40 bg-found/10 p-[12px] text-[13px] text-found">
           Pembayaran berhasil. Laporan Anda masuk antrean verifikasi admin.
         </p>
+      )}
+      {closed && (
+        <p role="status" className="mb-[18px] rounded-card border border-line bg-panel p-[12px] text-[13px]">{closed}</p>
       )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line desk:grid-cols-3">
         {[["Laporan aktif", String(active)], ["Petunjuk masuk", String(tips)], ["Dana bounty aktif", formatRupiah(escrow)]].map(([k, v]) => (
@@ -60,10 +66,11 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
           {rows.map((r) => {
             const [label, color] = STATUS_LABEL[r.status];
             const bounty = r.bounties;
+            const photo = r.photo_url ?? (r.photo_private_path ? privateUrls.get(r.photo_private_path) : undefined);
             return (
               <li key={r.id} className="grid gap-[14px] rounded-card border border-line bg-panel p-[14px] sm:grid-cols-[90px_1fr_auto] sm:items-center">
                 <span className="relative block size-[90px] overflow-hidden rounded-[6px] bg-ink-raised">
-                  {r.photo_url && <Image src={r.photo_url} alt="" fill sizes="90px" className={`object-cover ${r.face_blur ? "blur-md" : ""}`} unoptimized={r.photo_url.startsWith("http")} />}
+                  {photo && <Image src={photo} alt="" fill sizes="90px" className={`object-cover ${r.face_blur ? "blur-md" : ""}`} unoptimized={photo.startsWith("http")} />}
                 </span>
                 <div>
                   <div className="flex flex-wrap items-center gap-[8px]">
@@ -85,10 +92,10 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
                     <Link href={`/laporan/${r.id}/bayar`} className="btn btn-ghost min-h-[36px]">Tambah bounty</Link>
                   )}
                   {r.status === "published" && <Link href={`/kasus/${r.case_code}`} className="btn btn-ghost min-h-[36px]">Lihat publik</Link>}
-                  {!["archived", "resolved", "awaiting_payment"].includes(r.status) && (
-                    <form action={archiveReport.bind(null, r.id)}>
-                      <button className="btn btn-ghost min-h-[36px] w-full">Sudah ditemukan · arsipkan</button>
-                    </form>
+                  {!["archived", "resolved"].includes(r.status) && (
+                    <Link href={`/penyelesaian?laporan=${r.id}`} className="btn btn-ghost min-h-[36px]">
+                      {r.status === "published" ? "Sudah ditemukan · tutup kasus" : "Tarik laporan"}
+                    </Link>
                   )}
                 </div>
               </li>

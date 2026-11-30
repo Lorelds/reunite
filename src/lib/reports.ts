@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseService } from "@/lib/supabase/server";
 
 export type ReportKind = "missing" | "found";
 export type ReportStatus = "awaiting_payment" | "pending_review" | "published" | "rejected" | "resolved" | "archived";
@@ -32,6 +32,10 @@ export type Report = {
   created_at: string;
   published_at: string | null;
   reject_reason: string | null;
+  // Only on rows loaded with the service role (never in PUBLIC_COLUMNS).
+  photo_private_path?: string | null;
+  resolved_at?: string | null;
+  archived_at?: string | null;
 };
 
 export const DIRECTORY_FILTERS = z.object({
@@ -98,9 +102,20 @@ export async function directoryStats() {
 
 export async function getPublicReport(caseCode: string) {
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.from("reports").select(PUBLIC_COLUMNS).eq("case_code", caseCode).maybeSingle();
+  const { data, error } = await supabase.from("reports").select(PUBLIC_COLUMNS).eq("case_code", caseCode).in("status", PUBLIC_STATUSES).maybeSingle();
   if (error) throw error;
   return data as Report | null;
+}
+
+// A closed case is not readable by visitors; this only tells them it was closed, with no personal data.
+export async function getClosedCase(caseCode: string) {
+  const { data } = await supabaseService()
+    .from("reports")
+    .select("case_code, status")
+    .eq("case_code", caseCode)
+    .in("status", ["resolved", "archived"])
+    .maybeSingle();
+  return data as { case_code: string; status: "resolved" | "archived" } | null;
 }
 
 export async function getActiveBounty(reportId: string) {
