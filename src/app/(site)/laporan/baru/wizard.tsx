@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useActionState, useRef, useState, type ReactNode } from "react";
-import { MAX_PDF_BYTES, setInputFiles, shrinkImage } from "@/lib/image-client";
+import { MAX_PDF_BYTES, blurredCopy, setInputFiles, shrinkImage } from "@/lib/image-client";
 import type { SubmitState } from "./actions";
 
 export type Step = { title: string; label: string; hint: string; fields: string[]; body: ReactNode };
@@ -129,19 +129,23 @@ export function Field({ label, name, required, children, wide }: { label: string
   );
 }
 
-export function PhotoInput({ name, label, hint, accept }: { name: string; label: string; hint: string; accept: string }) {
+// With blurredName set, a pixelated copy is sent too, for photos shown blurred in public (R-24).
+export function PhotoInput({ name, label, hint, accept, blurredName }: { name: string; label: string; hint: string; accept: string; blurredName?: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const blurredRef = useRef<HTMLInputElement>(null);
 
   async function pick(input: HTMLInputElement) {
     const original = input.files?.[0];
     setFileName(original?.name ?? null);
     setPreview(original && original.type.startsWith("image/") ? URL.createObjectURL(original) : null);
+    if (blurredRef.current) blurredRef.current.value = "";
     if (!original || !original.type.startsWith("image/")) return;
     setBusy(true);
     try {
       setInputFiles(input, [await shrinkImage(original)]);
+      if (blurredRef.current) setInputFiles(blurredRef.current, [await blurredCopy(original)]);
     } catch {
       // Unreadable in this browser: send the original and let the server check it.
     } finally {
@@ -164,6 +168,7 @@ export function PhotoInput({ name, label, hint, accept }: { name: string; label:
         <span className="mt-[4px] block text-[11px] text-faint">{busy ? "Mengecilkan foto…" : hint}</span>
       </span>
       <input type="file" name={name} accept={accept} required className="sr-only" onChange={(e) => pick(e.currentTarget)} />
+      {blurredName && <input ref={blurredRef} type="file" name={blurredName} hidden tabIndex={-1} aria-hidden />}
     </label>
   );
 }

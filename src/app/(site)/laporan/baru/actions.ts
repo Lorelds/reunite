@@ -12,7 +12,7 @@ function ext(file: File) {
   return file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
 }
 
-async function upload(bucket: "report-photos" | "ktp", userId: string, file: File) {
+async function upload(bucket: "report-photos" | "ktp" | "report-originals", userId: string, file: File) {
   const path = `${userId}/${randomUUID()}.${ext(file)}`;
   const { error } = await supabaseService().storage.from(bucket).upload(path, file, { contentType: file.type });
   if (error) throw error;
@@ -36,9 +36,19 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
 
   let reportId: string;
   try {
-    const photoPath = await upload("report-photos", user.id, d.photo);
+    // A found person shown blurred: only the pixelated copy is public; the original is
+    // kept privately and handed out per request (R-24). Without a copy (the browser
+    // could not make one) nothing is public until a moderator looks at it.
+    const blurred = "face_blur" in d && d.face_blur;
+    let photoUrl: string | null = null;
+    let photoPrivatePath: string | null = null;
+    if (blurred) {
+      photoPrivatePath = await upload("report-originals", user.id, d.photo);
+      if (d.photo_blurred) photoUrl = db.storage.from("report-photos").getPublicUrl(await upload("report-photos", user.id, d.photo_blurred)).data.publicUrl;
+    } else {
+      photoUrl = db.storage.from("report-photos").getPublicUrl(await upload("report-photos", user.id, d.photo)).data.publicUrl;
+    }
     const ktpPath = d.ktp ? await upload("ktp", user.id, d.ktp) : null;
-    const photoUrl = db.storage.from("report-photos").getPublicUrl(photoPath).data.publicUrl;
 
     const common = {
       kind,
@@ -53,6 +63,7 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
       reporter_relation: d.reporter_relation,
       contact_phone: d.contact_phone,
       photo_url: photoUrl,
+      photo_private_path: photoPrivatePath,
       ktp_path: ktpPath,
       consent_at: new Date().toISOString(),
     };

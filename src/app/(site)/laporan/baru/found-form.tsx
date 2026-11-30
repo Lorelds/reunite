@@ -21,11 +21,11 @@ export function FoundForm() {
           fields: ["photo", "face_blur"],
           body: (
             <>
-              <PhotoInput name="photo" label="Unggah foto saat ditemukan" hint="JPG, PNG · Maks. 10 MB" accept="image/jpeg,image/png" />
+              <PhotoInput name="photo" blurredName="photo_blurred" label="Unggah foto saat ditemukan" hint="JPG, PNG · Maks. 10 MB" accept="image/jpeg,image/png" />
               <label className="mt-[14px] flex items-center justify-between gap-[12px] rounded-card border border-line bg-panel p-[14px]">
                 <span>
                   <span className="block text-[13px] font-bold">Blur wajah untuk privasi</span>
-                  <span className="block text-[11px] text-muted">Wajah disamarkan di halaman publik sampai pengunjung meminta melihatnya.</span>
+                  <span className="block text-[11px] text-muted">Hanya versi buram yang disimpan publik. Foto asli disimpan privat dan dibuka per permintaan.</span>
                 </span>
                 <input type="checkbox" name="face_blur" defaultChecked className="size-[18px] accent-fg" />
               </label>

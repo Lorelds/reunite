@@ -160,14 +160,15 @@ function FoundCase({ report }: { report: Report }) {
 
       <div className="mt-[32px] grid gap-[32px] desk:grid-cols-[470px_1fr] desk:gap-[48px]">
         <div>
-          {report.photo_url &&
-            (report.face_blur ? (
-              <BlurredPhoto src={report.photo_url} alt={`Foto orang ditemukan, kasus ${report.case_code}`} />
-            ) : (
+          {report.face_blur ? (
+            <BlurredPhoto src={report.photo_url} reportId={report.id} alt={`Foto orang ditemukan, kasus ${report.case_code}`} />
+          ) : (
+            report.photo_url && (
               <div className="relative aspect-[490/600] overflow-hidden rounded-card bg-ink-raised">
                 <Image src={report.photo_url} unoptimized={report.photo_url.startsWith("http")} alt={`Foto ${report.full_name}`} fill priority sizes="(min-width: 1024px) 470px, 100vw" className="object-cover" />
               </div>
-            ))}
+            )
+          )}
         </div>
 
         <div>
