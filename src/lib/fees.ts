@@ -50,3 +50,18 @@ export function computeFees({
 export function formatRupiah(value: number) {
   return `Rp ${value.toLocaleString("id-ID")}`;
 }
+
+// What goes back to the payer, by why the report ended:
+// - "full": rejected by moderation, the service was never delivered.
+// - "bounty_and_commission": taken down as a hoax; the posting fee covered the review.
+// - "bounty_only": withdrawn or closed with no finder to pay; posting fee and commission were earned.
+export type RefundPolicy = "full" | "bounty_and_commission" | "bounty_only";
+
+export function refundAmount(
+  paid: { bounty_idr: number; commission_idr: number; post_fee_idr: number },
+  policy: RefundPolicy,
+) {
+  const commission = policy === "bounty_only" ? 0 : paid.commission_idr;
+  const postFee = policy === "full" ? paid.post_fee_idr : 0;
+  return paid.bounty_idr + commission + postFee;
+}

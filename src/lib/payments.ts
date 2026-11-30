@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/config/env";
-import { computeFees } from "@/lib/fees";
+import { computeFees, refundAmount, type RefundPolicy } from "@/lib/fees";
 import { supabaseService } from "@/lib/supabase/server";
 
 // Payment provider seam. Only the SIMULATOR exists today; it mimics a gateway that
@@ -73,4 +73,41 @@ export async function applyNotification(n: Notification) {
       .eq("payment_id", payment.id);
   }
   return payment;
+}
+
+// Sends money back through the provider. The simulator settles at once; a real
+// gateway call goes here and throws if the provider refuses.
+async function providerRefund(payment: { id: string; provider: string }, amountIdr: number) {
+  if (payment.provider === "SIMULATOR") return;
+  throw new Error(`No refund route for ${payment.provider} (payment ${payment.id}, ${amountIdr} IDR)`);
+}
+
+// Refunds every paid payment of a report under one policy and releases the bounty.
+// Safe to call twice: payments already refunded are skipped.
+export async function refundReport(reportId: string, policy: RefundPolicy, reason: string) {
+  const db = supabaseService();
+  const { data: paid, error } = await db
+    .from("payments")
+    .select("id, provider, bounty_idr, commission_idr, post_fee_idr")
+    .eq("report_id", reportId)
+    .eq("status", "paid");
+  if (error) throw error;
+
+  let total = 0;
+  for (const p of paid ?? []) {
+    const amount = refundAmount(p, policy);
+    if (amount === 0) continue;
+    await providerRefund(p, amount);
+    const { error: uErr } = await db
+      .from("payments")
+      .update({ status: "refunded", refund_idr: amount, refunded_at: new Date().toISOString(), refund_reason: reason })
+      .eq("id", p.id)
+      .eq("status", "paid");
+    if (uErr) throw uErr;
+    total += amount;
+  }
+  // Unpaid checkouts for this report can no longer be completed.
+  await db.from("payments").update({ status: "expired" }).eq("report_id", reportId).eq("status", "pending");
+  await db.from("bounties").update({ status: "refunded" }).eq("report_id", reportId).in("status", ["active", "pending"]);
+  return total;
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { closeReport } from "@/lib/case-closing";
 import { getOwnReport } from "@/lib/own-report";
+import { refundReport } from "@/lib/payments";
 
 export type CloseState = { error?: string } | null;
 
@@ -16,6 +17,7 @@ export async function resolveCase(reportId: string, _prev: CloseState, form: For
   if (own.report.status !== "published") return { error: "Hanya kasus yang sedang dipublikasikan yang bisa ditandai selesai." };
   if (form.get("confirm") !== "on") return { error: "Centang konfirmasi terlebih dahulu." };
   try {
+    await refundReport(own.report.id, "bounty_only", "Kasus selesai tanpa penemu yang diberi imbalan");
     await closeReport(own.report, "resolved");
   } catch (e) {
     console.error("resolveCase failed", e);
@@ -32,6 +34,7 @@ export async function withdrawReport(reportId: string, _prev: CloseState, form: 
   if (!OPEN.includes(own.report.status)) return { error: "Laporan ini sudah ditutup." };
   if (form.get("confirm") !== "on") return { error: "Centang konfirmasi terlebih dahulu." };
   try {
+    await refundReport(own.report.id, "bounty_only", "Laporan ditarik oleh pelapor");
     await closeReport(own.report, "archived");
   } catch (e) {
     console.error("withdrawReport failed", e);
