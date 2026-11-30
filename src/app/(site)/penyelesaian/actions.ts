@@ -1,0 +1,42 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { closeReport } from "@/lib/case-closing";
+import { getOwnReport } from "@/lib/own-report";
+
+export type CloseState = { error?: string } | null;
+
+const OPEN = ["awaiting_payment", "pending_review", "published", "rejected"];
+
+// The person is home safe: the case leaves the public directory for good.
+export async function resolveCase(reportId: string, _prev: CloseState, form: FormData): Promise<CloseState> {
+  const own = await getOwnReport(reportId);
+  if (!own) return { error: "Laporan tidak ditemukan." };
+  if (own.report.status !== "published") return { error: "Hanya kasus yang sedang dipublikasikan yang bisa ditandai selesai." };
+  if (form.get("confirm") !== "on") return { error: "Centang konfirmasi terlebih dahulu." };
+  try {
+    await closeReport(own.report, "resolved");
+  } catch (e) {
+    console.error("resolveCase failed", e);
+    return { error: "Kasus gagal ditutup. Coba lagi." };
+  }
+  revalidatePath("/laporan-saya");
+  redirect("/laporan-saya?tutup=selesai");
+}
+
+// The reporter withdraws the report without a reunion (filed by mistake, no longer needed).
+export async function withdrawReport(reportId: string, _prev: CloseState, form: FormData): Promise<CloseState> {
+  const own = await getOwnReport(reportId);
+  if (!own) return { error: "Laporan tidak ditemukan." };
+  if (!OPEN.includes(own.report.status)) return { error: "Laporan ini sudah ditutup." };
+  if (form.get("confirm") !== "on") return { error: "Centang konfirmasi terlebih dahulu." };
+  try {
+    await closeReport(own.report, "archived");
+  } catch (e) {
+    console.error("withdrawReport failed", e);
+    return { error: "Laporan gagal diarsipkan. Coba lagi." };
+  }
+  revalidatePath("/laporan-saya");
+  redirect("/laporan-saya?tutup=arsip");
+}
