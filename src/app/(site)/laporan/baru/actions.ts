@@ -66,6 +66,8 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
       photo_private_path: photoPrivatePath,
       ktp_path: ktpPath,
       consent_at: new Date().toISOString(),
+      lat: d.lat,
+      lng: d.lng,
     };
     const row: Record<string, unknown> =
       "age" in d

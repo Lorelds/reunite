@@ -17,15 +17,15 @@ async function select(columns) {
 }
 
 let failed = false;
-for (const column of ["contact_phone", "ktp_path", "*"]) {
+for (const column of ["contact_phone", "ktp_path", "photo_private_path", "*"]) {
   const r = await select(column);
-  const leaked = r.status === 200 && Array.isArray(r.body) && r.body.some((row) => row.contact_phone || row.ktp_path);
+  const leaked = r.status === 200 && Array.isArray(r.body) && r.body.some((row) => row.contact_phone || row.ktp_path || row.photo_private_path);
   const ok = r.status !== 200 || !leaked;
   if (!ok) failed = true;
   console.log(`${ok ? "PASS" : "FAIL"}  select=${column}  -> HTTP ${r.status}${leaked ? " (private data returned)" : ""}`);
 }
 
-const pub = await select("case_code,full_name,city");
+const pub = await select("case_code,full_name,city,lat,lng");
 const pubOk = pub.status === 200 && Array.isArray(pub.body);
 if (!pubOk) failed = true;
 console.log(`${pubOk ? "PASS" : "FAIL"}  public columns still readable -> HTTP ${pub.status}, ${Array.isArray(pub.body) ? pub.body.length : 0} rows`);

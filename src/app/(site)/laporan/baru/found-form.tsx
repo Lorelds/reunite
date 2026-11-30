@@ -3,6 +3,7 @@
 import { PRICING } from "@/config/pricing";
 import { formatRupiah } from "@/lib/fees";
 import { CITIES } from "@/lib/report-schema";
+import { PinPicker } from "@/components/pin-picker";
 import { submitReport } from "./actions";
 import { Consent, DocInput, Field, PhotoInput, Wizard } from "./wizard";
 
@@ -62,7 +63,7 @@ export function FoundForm() {
           label: "Lokasi",
           title: "Lokasi & Waktu Ditemukan",
           hint: "Di mana dan kapan orang ini ditemukan.",
-          fields: ["event_at", "city", "address"],
+          fields: ["event_at", "city", "address", "lat"],
           body: (
             <div className={grid}>
               <Field label="Waktu ditemukan" name="event_at" required>
@@ -77,6 +78,7 @@ export function FoundForm() {
               <Field label="Lokasi ditemukan" name="address" required wide>
                 <input id="address" name="address" required maxLength={200} className="field" placeholder="Terminal Baranangsiang, Bogor" />
               </Field>
+              <PinPicker cityFieldId="city" />
             </div>
           ),
         },
