@@ -36,6 +36,12 @@ describe("MISSING_REPORT", () => {
     expect(MISSING_REPORT.parse({ ...missing, bounty_idr: "5000000" }).bounty_idr).toBe(5_000_000);
   });
 
+  it("caps a PDF KTP at 3 MB so the request fits Vercel's body limit", () => {
+    const pdf = (bytes: number) => new File([new Uint8Array(bytes)], "ktp.pdf", { type: "application/pdf" });
+    expect(MISSING_REPORT.safeParse({ ...missing, ktp: pdf(3 * 1024 * 1024) }).success).toBe(true);
+    expect(MISSING_REPORT.safeParse({ ...missing, ktp: pdf(3 * 1024 * 1024 + 1) }).success).toBe(false);
+  });
+
   it("rejects files of the wrong type", () => {
     const exe = new File([new Uint8Array(4)], "a.exe", { type: "application/x-msdownload" });
     expect(MISSING_REPORT.safeParse({ ...missing, photo: exe }).success).toBe(false);
