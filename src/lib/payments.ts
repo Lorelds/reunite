@@ -2,11 +2,13 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/config/env";
 import { computeFees, refundAmount, type RefundPolicy } from "@/lib/fees";
+import { basicAuth, midtransBase, snapItems } from "@/lib/midtrans";
 import { supabaseService } from "@/lib/supabase/server";
 
-// Payment provider seam. Only the SIMULATOR exists today; it mimics a gateway that
-// hosts a checkout page and later posts a signed notification to /api/payments/webhook.
-// A Midtrans sandbox provider replaces createCheckout + verifySignature here and nowhere else.
+// Payment providers. SIMULATOR mimics a gateway: it hosts its own checkout page and
+// posts an HMAC-signed notification to /api/payments/webhook. MIDTRANS creates a Snap
+// transaction (the payment id is the order_id) and Midtrans posts its own signed
+// notification to the same webhook.
 
 export type Notification = { paymentId: string; status: "paid" | "failed" };
 
@@ -46,7 +48,40 @@ export async function createPayment(opts: { reportId: string; payerId: string; b
       .upsert({ report_id: opts.reportId, amount_idr: opts.bountyIdr, status: "pending", payment_id: data.id });
     if (bErr) throw bErr;
   }
+  const env = serverEnv();
+  if (env.PAYMENT_PROVIDER === "MIDTRANS") {
+    let snap: Awaited<ReturnType<typeof createSnapTransaction>>;
+    try {
+      snap = await createSnapTransaction(data.id, fees.totalIdr, {
+        bounty_idr: fees.bountyIdr,
+        commission_idr: fees.commissionIdr,
+        post_fee_idr: fees.postFeeDueIdr,
+      });
+    } catch (e) {
+      // No checkout exists, so this payment can never complete.
+      await db.from("payments").update({ status: "failed" }).eq("id", data.id);
+      throw e;
+    }
+    await db.from("payments").update({ provider_ref: snap.token }).eq("id", data.id);
+    return { paymentId: data.id as string, checkoutUrl: snap.redirect_url };
+  }
   return { paymentId: data.id as string, checkoutUrl: `/bayar/${data.id}` };
+}
+
+async function createSnapTransaction(orderId: string, grossIdr: number, lines: Parameters<typeof snapItems>[0]) {
+  const env = serverEnv();
+  const res = await fetch(`${midtransBase(env.MIDTRANS_IS_PRODUCTION).snap}/transactions`, {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json", authorization: basicAuth(env.MIDTRANS_SERVER_KEY!) },
+    body: JSON.stringify({
+      transaction_details: { order_id: orderId, gross_amount: grossIdr },
+      item_details: snapItems(lines),
+      callbacks: { finish: `${env.APP_URL}/laporan-saya` },
+    }),
+  });
+  const body = await res.json();
+  if (!res.ok || !body.redirect_url) throw new Error(`Midtrans Snap ${res.status}: ${JSON.stringify(body.error_messages ?? body)}`);
+  return body as { token: string; redirect_url: string };
 }
 
 // Applied once per payment, from the signed notification only.
@@ -77,9 +112,22 @@ export async function applyNotification(n: Notification) {
 
 // Sends money back through the provider. The simulator settles at once; a real
 // gateway call goes here and throws if the provider refuses.
-async function providerRefund(payment: { id: string; provider: string }, amountIdr: number) {
-  if (payment.provider === "SIMULATOR") return;
-  throw new Error(`No refund route for ${payment.provider} (payment ${payment.id}, ${amountIdr} IDR)`);
+// Returns a note when the refund has to be finished by hand.
+async function providerRefund(payment: { id: string; provider: string }, amountIdr: number): Promise<string | null> {
+  if (payment.provider === "SIMULATOR") return null;
+  if (payment.provider !== "MIDTRANS") throw new Error(`No refund route for ${payment.provider}`);
+  const env = serverEnv();
+  if (!env.MIDTRANS_SERVER_KEY) throw new Error("MIDTRANS_SERVER_KEY is not set");
+  const res = await fetch(`${midtransBase(env.MIDTRANS_IS_PRODUCTION).api}/${payment.id}/refund`, {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json", authorization: basicAuth(env.MIDTRANS_SERVER_KEY) },
+    body: JSON.stringify({ refund_key: `refund-${payment.id}`, amount: amountIdr, reason: "REUNITE refund" }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.ok && String(body.status_code ?? "").startsWith("2")) return null;
+  // Bank transfer (VA) payments cannot be refunded through the API; finance pays them back by hand.
+  console.error("Midtrans refund needs manual handling", payment.id, body);
+  return "perlu diproses manual di dashboard Midtrans";
 }
 
 // Refunds every paid payment of a report under one policy and releases the bounty.
@@ -97,10 +145,10 @@ export async function refundReport(reportId: string, policy: RefundPolicy, reaso
   for (const p of paid ?? []) {
     const amount = refundAmount(p, policy);
     if (amount === 0) continue;
-    await providerRefund(p, amount);
+    const manual = await providerRefund(p, amount);
     const { error: uErr } = await db
       .from("payments")
-      .update({ status: "refunded", refund_idr: amount, refunded_at: new Date().toISOString(), refund_reason: reason })
+      .update({ status: "refunded", refund_idr: amount, refunded_at: new Date().toISOString(), refund_reason: manual ? `${reason} (${manual})` : reason })
       .eq("id", p.id)
       .eq("status", "paid");
     if (uErr) throw uErr;

@@ -29,7 +29,9 @@ type Row = Report & {
 
 async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const sp = await searchParams;
-  const paid = sp.bayar === "berhasil";
+  // The simulator returns with ?bayar=berhasil; Midtrans Snap returns with its own transaction_status.
+  const paid = sp.bayar === "berhasil" || sp.transaction_status === "settlement" || sp.transaction_status === "capture";
+  const awaiting = sp.transaction_status === "pending";
   const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim imbalan; dana dibayarkan setelah diverifikasi admin." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
@@ -61,6 +63,11 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
           <span className="shrink-0 font-bold">Klaim imbalan →</span>
         </Link>
       ) : null}
+      {awaiting && (
+        <p role="status" className="mb-[18px] rounded-card border border-amber-600/50 bg-amber-950/25 p-[12px] text-[13px] text-amber-300">
+          Menunggu pembayaran Anda selesai. Status laporan diperbarui otomatis begitu Midtrans mengonfirmasi.
+        </p>
+      )}
       {closed && (
         <p role="status" className="mb-[18px] rounded-card border border-line bg-panel p-[12px] text-[13px]">{closed}</p>
       )}
