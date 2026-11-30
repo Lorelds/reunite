@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { PRIVATE_PHOTO_BUCKET } from "@/lib/case-closing";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 
 const HOAX = z.object({
@@ -19,4 +20,21 @@ export async function flagHoax(_prev: HoaxState, form: FormData): Promise<HoaxSt
     .insert({ report_id: parsed.data.reportId, reason: parsed.data.reason, flagged_by: user?.id ?? null });
   if (error) return { ok: false, message: "Laporan gagal dikirim. Coba lagi." };
   return { ok: true, message: "Terima kasih. Moderator akan meninjau laporan ini." };
+}
+
+// R-24: the original of a blurred found-person photo, for a visitor who asks to see it.
+// The link expires after five minutes, so the clear photo never sits at a public URL.
+export async function revealPhoto(reportId: string): Promise<string | null> {
+  if (!z.string().uuid().safeParse(reportId).success) return null;
+  const db = supabaseService();
+  const { data } = await db
+    .from("reports")
+    .select("photo_private_path")
+    .eq("id", reportId)
+    .eq("status", "published")
+    .eq("face_blur", true)
+    .maybeSingle();
+  if (!data?.photo_private_path) return null;
+  const { data: signed } = await db.storage.from(PRIVATE_PHOTO_BUCKET).createSignedUrl(data.photo_private_path, 300);
+  return signed?.signedUrl ?? null;
 }

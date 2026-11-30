@@ -82,6 +82,7 @@ export const MISSING_REPORT = z.object({
 
 export const FOUND_REPORT = z.object({
   photo: file(PHOTO_TYPES, "Foto"),
+  photo_blurred: optionalFile(["image/jpeg"], "Foto buram"),
   face_blur: z.string().optional().transform((v) => v === "on"),
   full_name: optional(120),
   age_range: required("Perkiraan usia", 40),
