@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { isAdminEmail } from "@/config/env";
 import { currentUser } from "@/lib/supabase/server";
+import { AdminNav } from "./admin-nav";
 
 async function AdminGate({ children }: { children: ReactNode }) {
   const user = await currentUser();
@@ -26,10 +27,7 @@ async function AdminGate({ children }: { children: ReactNode }) {
             <Logo />
             <span className="text-[10px] text-muted">ADMIN</span>
           </div>
-          <nav className="mt-[28px] grid gap-[4px] text-[13px]">
-            <Link href="/admin" className="rounded-[6px] bg-panel px-[10px] py-[8px]">1. Antrean Moderasi</Link>
-            <Link href="/admin/anti-hoax" className="rounded-[6px] px-[10px] py-[8px] text-muted hover:text-fg">2. Anti Hoax &amp; Blacklist</Link>
-          </nav>
+          <AdminNav />
           <Link href="/" className="mt-auto text-[12px] text-muted hover:text-fg">Keluar ke Web Publik</Link>
           <p className="mt-[14px] truncate text-[11px] text-faint">{user?.email}</p>
         </aside>

@@ -4,7 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { StatusBadge } from "@/components/status-badge";
+import { formatRupiah } from "@/lib/fees";
 import { getOwnReport } from "@/lib/own-report";
+import { supabaseService } from "@/lib/supabase/server";
 import { formatEventDate } from "@/lib/reports";
 import { resolveCase, withdrawReport } from "./actions";
 import { CloseForm } from "./close-form";
@@ -20,6 +22,19 @@ async function Resolution({ searchParams }: PageProps<"/penyelesaian">) {
   if (!own) notFound();
   const r = own.report;
   const name = r.full_name ?? "Identitas belum diketahui";
+  const db = supabaseService();
+  const [{ data: bounty }, { data: tips }] = await Promise.all([
+    db.from("bounties").select("amount_idr").eq("report_id", r.id).eq("status", "active").maybeSingle(),
+    db
+      .from("sightings")
+      .select("id, sender_id, sender_name, location, created_at")
+      .eq("report_id", r.id)
+      .not("sender_id", "is", null)
+      .neq("sender_id", own.user.id)
+      .order("created_at", { ascending: false }),
+  ]);
+  // One choice per person: their latest tip stands for them.
+  const finders = [...new Map((tips ?? []).map((t) => [t.sender_id, t])).values()];
 
   return (
     <>
@@ -54,7 +69,35 @@ async function Resolution({ searchParams }: PageProps<"/penyelesaian">) {
                 confirmLabel={`Saya pelapor kasus ini dan ${r.kind === "missing" ? name : "orang ini"} sudah kembali dengan aman.`}
                 submitLabel="Konfirmasi kasus selesai"
                 tone="primary"
-              />
+              >
+                {bounty && (
+                  <fieldset className="grid gap-[8px] rounded-card border border-amber-600/50 bg-amber-950/20 p-[14px]">
+                    <legend className="px-[4px] text-[10px] font-bold tracking-[0.08em] text-amber-400">
+                      BOUNTY {formatRupiah(bounty.amount_idr)} · SIAPA YANG MENEMUKAN?
+                    </legend>
+                    {finders.map((f) => (
+                      <label key={f.id} className="flex gap-[10px] rounded-[6px] border border-line bg-panel p-[10px] text-[12px]">
+                        <input type="radio" name="finder" value={f.id} required className="mt-[2px] accent-fg" />
+                        <span>
+                          <span className="block font-bold">{f.sender_name ?? "Pengirim tanpa nama"}</span>
+                          <span className="block text-muted">Petunjuk {formatEventDate(f.created_at)} · {f.location}</span>
+                        </span>
+                      </label>
+                    ))}
+                    <label className="flex gap-[10px] rounded-[6px] border border-line bg-panel p-[10px] text-[12px]">
+                      <input type="radio" name="finder" value="none" required className="mt-[2px] accent-fg" />
+                      <span>
+                        <span className="block font-bold">Tidak ada penemu dari REUNITE</span>
+                        <span className="block text-muted">Bounty {formatRupiah(bounty.amount_idr)} dikembalikan ke Anda.</span>
+                      </span>
+                    </label>
+                    <p className="text-[11px] text-faint">
+                      Hanya pengirim petunjuk yang masuk ke akun REUNITE yang bisa dipilih. Imbalan dibayarkan setelah penemu
+                      mengisi rekening dan admin memverifikasi.
+                    </p>
+                  </fieldset>
+                )}
+              </CloseForm>
             ) : (
               <p className="mt-[16px] text-[12px] text-faint">Hanya untuk kasus yang sudah dipublikasikan.</p>
             )}
