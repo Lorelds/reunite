@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { BLOCKED_MESSAGE, isBlocked } from "@/lib/blocklist";
 import { FOUND_REPORT, MISSING_REPORT, formToObject } from "@/lib/report-schema";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 
@@ -30,6 +31,7 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
     return { error: "Periksa kembali isian yang ditandai.", fields };
   }
   const d = parsed.data;
+  if (await isBlocked({ userId: user.id, phone: d.contact_phone })) return { error: BLOCKED_MESSAGE };
   const db = supabaseService();
 
   let reportId: string;

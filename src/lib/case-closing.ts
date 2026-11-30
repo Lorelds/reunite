@@ -45,6 +45,16 @@ export async function closeReport(report: Closable, status: "resolved" | "archiv
   if (error) throw error;
 }
 
+// A moderator removes a report as a hoax: it leaves the site the same way a closed case does.
+export async function takeDownAsHoax(report: Closable, reason: string) {
+  const privatePath = await hidePhoto(report);
+  const { error } = await supabaseService()
+    .from("reports")
+    .update({ status: "rejected", reject_reason: reason, taken_down_as_hoax: true, photo_url: null, photo_private_path: privatePath })
+    .eq("id", report.id);
+  if (error) throw error;
+}
+
 // Short-lived links so the reporter (or an admin) can still see a private photo.
 export async function privatePhotoUrls(paths: (string | null)[], seconds = 600) {
   const wanted = paths.filter((p): p is string => Boolean(p));

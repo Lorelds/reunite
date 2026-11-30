@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { BLOCKED_MESSAGE, isBlocked } from "@/lib/blocklist";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 
 const SIGHTING = z.object({
@@ -24,6 +25,7 @@ export async function sendSighting(_prev: SightingState, form: FormData): Promis
   const { data: report } = await db.from("reports").select("id").eq("id", parsed.data.reportId).eq("status", "published").maybeSingle();
   if (!report) return { ok: false, message: "Kasus tidak ditemukan." };
   const user = await currentUser();
+  if (await isBlocked({ userId: user?.id })) return { ok: false, message: BLOCKED_MESSAGE };
   const { reportId, ...rest } = parsed.data;
   const { error } = await db.from("sightings").insert({ ...rest, report_id: reportId, sender_id: user?.id ?? null });
   if (error) return { ok: false, message: "Petunjuk gagal dikirim. Coba lagi." };
