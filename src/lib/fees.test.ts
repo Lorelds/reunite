@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeFees, formatRupiah } from "@/lib/fees";
+import { computeFees, formatRupiah, refundAmount } from "@/lib/fees";
 import { PRICING } from "@/config/pricing";
 
 describe("computeFees", () => {
@@ -42,5 +42,22 @@ describe("computeFees", () => {
 describe("formatRupiah", () => {
   it("uses Indonesian thousand separators", () => {
     expect(formatRupiah(5_650_000)).toBe("Rp 5.650.000");
+  });
+});
+
+describe("refundAmount", () => {
+  const paid = { bounty_idr: 5_000_000, commission_idr: 500_000, post_fee_idr: 150_000 };
+
+  it("returns everything when moderation rejects the report", () => {
+    expect(refundAmount(paid, "full")).toBe(5_650_000);
+  });
+
+  it("keeps the posting fee for a hoax takedown", () => {
+    expect(refundAmount(paid, "bounty_and_commission")).toBe(5_500_000);
+  });
+
+  it("returns only the bounty when a case closes without a finder", () => {
+    expect(refundAmount(paid, "bounty_only")).toBe(5_000_000);
+    expect(refundAmount({ ...paid, bounty_idr: 0, commission_idr: 0 }, "bounty_only")).toBe(0);
   });
 });
