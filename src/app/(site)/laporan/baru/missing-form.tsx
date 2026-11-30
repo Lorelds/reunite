@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PRICING } from "@/config/pricing";
 import { computeFees, formatRupiah } from "@/lib/fees";
 import { CITIES } from "@/lib/report-schema";
+import { PinPicker } from "@/components/pin-picker";
 import { submitReport } from "./actions";
 import { Consent, DocInput, Field, PhotoInput, Wizard } from "./wizard";
 
@@ -56,7 +57,7 @@ export function MissingForm() {
           label: "Lokasi",
           title: "Lokasi & Waktu Terakhir Terlihat",
           hint: "Tandai lokasi yang tepat untuk membantu proses pencarian.",
-          fields: ["event_at", "city", "address"],
+          fields: ["event_at", "city", "address", "lat"],
           body: (
             <div className={grid}>
               <Field label="Waktu terakhir terlihat" name="event_at" required>
@@ -71,6 +72,7 @@ export function MissingForm() {
               <Field label="Alamat / patokan lokasi" name="address" required wide>
                 <input id="address" name="address" required maxLength={200} className="field" placeholder="Jl. Melati Raya, dekat halte utama" />
               </Field>
+              <PinPicker cityFieldId="city" />
             </div>
           ),
         },

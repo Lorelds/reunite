@@ -13,6 +13,16 @@ export const CITIES = [
   "Bogor", "Depok", "Tangerang", "Bekasi", "Bandung", "Semarang", "Yogyakarta", "Solo",
 ] as const;
 
+// Where the pin map opens for each city, before the reporter drops a pin.
+export const CITY_CENTERS: Record<(typeof CITIES)[number], [number, number]> = {
+  Surabaya: [-7.2575, 112.7521], Sidoarjo: [-7.4478, 112.7183], Gresik: [-7.1566, 112.6555], Malang: [-7.9666, 112.6326],
+  Kediri: [-7.848, 112.0178], Jember: [-8.1724, 113.7003], Madiun: [-7.6298, 111.5239],
+  "Jakarta Selatan": [-6.2615, 106.8106], "Jakarta Pusat": [-6.1865, 106.8343], "Jakarta Barat": [-6.1674, 106.7637],
+  "Jakarta Timur": [-6.225, 106.9004], "Jakarta Utara": [-6.1384, 106.866], Bogor: [-6.595, 106.8166], Depok: [-6.4025, 106.7942],
+  Tangerang: [-6.1783, 106.6319], Bekasi: [-6.2383, 106.9756], Bandung: [-6.9175, 107.6191], Semarang: [-6.9667, 110.4167],
+  Yogyakarta: [-7.7956, 110.3695], Solo: [-7.5755, 110.8243],
+};
+
 const text = (max: number) => z.string().trim().max(max);
 const required = (label: string, max = 200) => text(max).min(1, `${label} wajib diisi.`);
 const optional = (max = 300) =>
@@ -58,6 +68,16 @@ const bounty = z
   .transform((v) => (v ? Number(v) : 0))
   .refine((v) => v === 0 || (Number.isSafeInteger(v) && v >= PRICING.BOUNTY_MIN_IDR && v <= PRICING.BOUNTY_MAX_IDR), "Nominal bounty tidak valid.");
 
+// Optional pin. Both or neither, and inside Indonesia's bounding box.
+const coord = (min: number, max: number) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v ? Number(v) : null))
+    .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), "Titik peta di luar wilayah Indonesia.");
+const pin = { lat: coord(-11.5, 6.5), lng: coord(94.5, 141.5) };
+const pinTogether = (d: { lat: number | null; lng: number | null }) => (d.lat === null) === (d.lng === null);
+
 export const MISSING_REPORT = z.object({
   photo: file(PHOTO_TYPES, "Foto"),
   full_name: required("Nama lengkap", 120),
@@ -78,7 +98,8 @@ export const MISSING_REPORT = z.object({
   ktp: file(KTP_TYPES, "KTP / surat keterangan"),
   bounty_idr: bounty,
   consent,
-});
+  ...pin,
+}).refine(pinTogether, { message: "Titik peta tidak lengkap.", path: ["lat"] });
 
 export const FOUND_REPORT = z.object({
   photo: file(PHOTO_TYPES, "Foto"),
@@ -100,7 +121,8 @@ export const FOUND_REPORT = z.object({
   contact_phone: phone,
   ktp: optionalFile(KTP_TYPES, "Kartu identitas"),
   consent,
-});
+  ...pin,
+}).refine(pinTogether, { message: "Titik peta tidak lengkap.", path: ["lat"] });
 
 export function formToObject(form: FormData) {
   const out: Record<string, FormDataEntryValue> = {};

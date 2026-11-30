@@ -60,7 +60,7 @@ async function MissingCase({ report }: { report: Report }) {
           <div className="relative aspect-[490/402] overflow-hidden rounded-card bg-ink-raised">
             {report.photo_url && <Image src={report.photo_url} unoptimized={report.photo_url.startsWith("http")} alt={`Foto ${name}`} fill priority sizes="(min-width: 1024px) 490px, 100vw" className="object-cover" />}
           </div>
-          <LocationMap label="Lokasi terakhir" address={report.address} city={report.city} />
+          <LocationMap label="Lokasi terakhir" address={report.address} city={report.city} lat={report.lat} lng={report.lng} />
         </div>
 
         <div>
@@ -198,7 +198,7 @@ function FoundCase({ report }: { report: Report }) {
           )}
 
           <div className="mt-[16px]">
-            <LocationMap label="Lokasi ditemukan" address={report.address} city={report.city} />
+            <LocationMap label="Lokasi ditemukan" address={report.address} city={report.city} lat={report.lat} lng={report.lng} />
           </div>
 
           <Link href={`/kasus/${report.case_code}/petunjuk`} className="btn btn-primary mt-[16px] w-full">

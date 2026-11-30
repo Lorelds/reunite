@@ -32,6 +32,8 @@ export type Report = {
   created_at: string;
   published_at: string | null;
   reject_reason: string | null;
+  lat?: number | null;
+  lng?: number | null;
   // Only on rows loaded with the service role (never in PUBLIC_COLUMNS).
   photo_private_path?: string | null;
   resolved_at?: string | null;
@@ -53,7 +55,7 @@ export type DirectoryFilters = z.infer<typeof DIRECTORY_FILTERS>;
 
 // Browsers may not read contact_phone or ktp_path (column grants, R-11), so name columns instead of "*".
 const PUBLIC_COLUMNS =
-  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_weight, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason";
+  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_weight, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason, lat, lng";
 
 const PUBLIC_STATUSES: ReportStatus[] = ["published"];
 

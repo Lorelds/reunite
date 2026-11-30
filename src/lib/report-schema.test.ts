@@ -42,6 +42,13 @@ describe("MISSING_REPORT", () => {
     expect(MISSING_REPORT.safeParse({ ...missing, ktp: pdf(3 * 1024 * 1024 + 1) }).success).toBe(false);
   });
 
+  it("accepts a pin inside Indonesia and rejects half or foreign pins", () => {
+    expect(MISSING_REPORT.parse({ ...missing, lat: "-7.2575", lng: "112.7521" })).toMatchObject({ lat: -7.2575, lng: 112.7521 });
+    expect(MISSING_REPORT.parse(missing)).toMatchObject({ lat: null, lng: null });
+    expect(MISSING_REPORT.safeParse({ ...missing, lat: "-7.2575" }).success).toBe(false);
+    expect(MISSING_REPORT.safeParse({ ...missing, lat: "51.5", lng: "-0.12" }).success).toBe(false);
+  });
+
   it("rejects files of the wrong type", () => {
     const exe = new File([new Uint8Array(4)], "a.exe", { type: "application/x-msdownload" });
     expect(MISSING_REPORT.safeParse({ ...missing, photo: exe }).success).toBe(false);
