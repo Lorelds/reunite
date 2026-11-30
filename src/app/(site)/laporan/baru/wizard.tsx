@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useActionState, useRef, useState, type ReactNode } from "react";
+import { MAX_PDF_BYTES, setInputFiles, shrinkImage } from "@/lib/image-client";
 import type { SubmitState } from "./actions";
 
 export type Step = { title: string; label: string; hint: string; fields: string[]; body: ReactNode };
@@ -131,6 +132,22 @@ export function Field({ label, name, required, children, wide }: { label: string
 export function PhotoInput({ name, label, hint, accept }: { name: string; label: string; hint: string; accept: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function pick(input: HTMLInputElement) {
+    const original = input.files?.[0];
+    setFileName(original?.name ?? null);
+    setPreview(original && original.type.startsWith("image/") ? URL.createObjectURL(original) : null);
+    if (!original || !original.type.startsWith("image/")) return;
+    setBusy(true);
+    try {
+      setInputFiles(input, [await shrinkImage(original)]);
+    } catch {
+      // Unreadable in this browser: send the original and let the server check it.
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <label className="flex cursor-pointer flex-col gap-[16px] rounded-card border border-dashed border-line-strong p-[14px] hover:border-muted sm:flex-row sm:items-center">
       <span className="relative grid h-[160px] w-full shrink-0 place-items-center overflow-hidden rounded-[6px] bg-ink-raised sm:w-[160px]">
@@ -144,42 +161,56 @@ export function PhotoInput({ name, label, hint, accept }: { name: string; label:
       <span>
         <span className="block text-[14px] font-bold">{fileName ?? label}</span>
         <span className="mt-[4px] block text-[12px] text-muted">Tarik foto ke sini atau pilih dari perangkat</span>
-        <span className="mt-[4px] block text-[11px] text-faint">{hint}</span>
+        <span className="mt-[4px] block text-[11px] text-faint">{busy ? "Mengecilkan foto…" : hint}</span>
       </span>
-      <input
-        type="file"
-        name={name}
-        accept={accept}
-        required
-        className="sr-only"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          setFileName(f?.name ?? null);
-          setPreview(f && f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
-        }}
-      />
+      <input type="file" name={name} accept={accept} required className="sr-only" onChange={(e) => pick(e.currentTarget)} />
     </label>
   );
 }
 
 export function DocInput({ name, required }: { name: string; required?: boolean }) {
   const [fileName, setFileName] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pick(input: HTMLInputElement) {
+    const f = input.files?.[0];
+    setError(null);
+    setFileName(f?.name ?? null);
+    if (!f) return;
+    if (f.type === "application/pdf") {
+      if (f.size > MAX_PDF_BYTES) {
+        input.value = "";
+        setFileName(null);
+        setError("PDF maksimal 3 MB. Foto KTP (JPG/PNG) boleh lebih besar karena dikecilkan otomatis.");
+      }
+      return;
+    }
+    try {
+      setInputFiles(input, [await shrinkImage(f)]);
+    } catch {
+      // Send the original; the server validates it.
+    }
+  }
+
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-[12px] rounded-card border border-dashed border-line-strong p-[14px]">
-      <span>
-        <span className="block text-[13px] font-bold">{fileName ?? `Unggah KTP / Surat Keterangan${required ? " *" : " (opsional)"}`}</span>
-        <span className="mt-[2px] block text-[11px] text-muted">PDF, JPG, atau PNG · disimpan privat, hanya untuk tim verifikasi</span>
-      </span>
-      <span className="btn btn-ghost min-h-[34px] text-[12px]">Pilih dokumen</span>
-      <input
-        type="file"
-        name={name}
-        accept="image/jpeg,image/png,application/pdf"
-        required={required}
-        className="sr-only"
-        onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
-      />
-    </label>
+    <div>
+      <label className="flex cursor-pointer items-center justify-between gap-[12px] rounded-card border border-dashed border-line-strong p-[14px]">
+        <span>
+          <span className="block text-[13px] font-bold">{fileName ?? `Unggah KTP / Surat Keterangan${required ? " *" : " (opsional)"}`}</span>
+          <span className="mt-[2px] block text-[11px] text-muted">JPG, PNG, atau PDF maks. 3 MB · disimpan privat, hanya untuk tim verifikasi</span>
+        </span>
+        <span className="btn btn-ghost min-h-[34px] text-[12px]">Pilih dokumen</span>
+        <input
+          type="file"
+          name={name}
+          accept="image/jpeg,image/png,application/pdf"
+          required={required}
+          className="sr-only"
+          onChange={(e) => pick(e.currentTarget)}
+        />
+      </label>
+      {error && <p role="alert" className="mt-[6px] text-[12px] text-wanted">{error}</p>}
+    </div>
   );
 }
 
