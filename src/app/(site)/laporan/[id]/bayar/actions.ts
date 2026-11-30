@@ -26,11 +26,18 @@ export async function startPayment(_prev: string | null, form: FormData): Promis
   const { data: existing } = await supabaseService().from("bounties").select("status").eq("report_id", own.report.id).maybeSingle();
   if (parsed.data.bounty > 0 && existing?.status === "active") return "Laporan ini sudah memiliki bounty aktif.";
 
-  const { checkoutUrl } = await createPayment({
-    reportId: own.report.id,
-    payerId: own.user.id,
-    bountyIdr: parsed.data.bounty,
-    postFeePaid,
-  });
-  redirect(`${checkoutUrl}?metode=${parsed.data.method}`);
+  let checkoutUrl: string;
+  try {
+    ({ checkoutUrl } = await createPayment({
+      reportId: own.report.id,
+      payerId: own.user.id,
+      bountyIdr: parsed.data.bounty,
+      postFeePaid,
+    }));
+  } catch (e) {
+    console.error("createPayment failed", e);
+    return "Gateway pembayaran sedang tidak bisa dihubungi. Coba lagi beberapa menit lagi.";
+  }
+  // Midtrans Snap lets the payer pick the method on its own page.
+  redirect(checkoutUrl.startsWith("/") ? `${checkoutUrl}?metode=${parsed.data.method}` : checkoutUrl);
 }
