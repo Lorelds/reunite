@@ -30,7 +30,7 @@ type Row = Report & {
 async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const sp = await searchParams;
   const paid = sp.bayar === "berhasil";
-  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : null;
+  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim imbalan; dana dibayarkan setelah diverifikasi admin." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
     .from("reports")
@@ -41,6 +41,11 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const active = rows.filter((r) => ["pending_review", "published"].includes(r.status)).length;
   const tips = rows.reduce((n, r) => n + (r.sightings[0]?.count ?? 0), 0);
   const escrow = rows.reduce((n, r) => n + (r.bounties?.status === "active" ? r.bounties.amount_idr : 0), 0);
+  const { count: claimsToFill } = await supabaseService()
+    .from("reward_claims")
+    .select("id", { count: "exact", head: true })
+    .eq("finder_id", user!.id)
+    .eq("status", "awaiting_details");
   const privateUrls = await privatePhotoUrls(rows.filter((r) => !r.photo_url).map((r) => r.photo_private_path ?? null));
 
   return (
@@ -50,6 +55,12 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
           Pembayaran berhasil. Laporan Anda masuk antrean verifikasi admin.
         </p>
       )}
+      {claimsToFill ? (
+        <Link href="/klaim-imbalan" className="mb-[18px] flex items-center justify-between gap-[12px] rounded-card border border-found/40 bg-found/10 p-[14px] text-[13px] text-found">
+          <span>Petunjuk Anda membantu sebuah keluarga. Lengkapi data rekening untuk menerima imbalan.</span>
+          <span className="shrink-0 font-bold">Klaim imbalan →</span>
+        </Link>
+      ) : null}
       {closed && (
         <p role="status" className="mb-[18px] rounded-card border border-line bg-panel p-[12px] text-[13px]">{closed}</p>
       )}

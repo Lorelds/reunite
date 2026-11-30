@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import type { CloseState } from "./actions";
 
 export function CloseForm({
@@ -8,15 +8,18 @@ export function CloseForm({
   confirmLabel,
   submitLabel,
   tone,
+  children,
 }: {
   action: (prev: CloseState, form: FormData) => Promise<CloseState>;
   confirmLabel: string;
   submitLabel: string;
   tone: "primary" | "ghost";
+  children?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
     <form action={formAction} className="mt-[16px] grid gap-[12px]">
+      {children}
       <label className="flex gap-[10px] text-[12px] leading-[1.5] text-muted">
         <input type="checkbox" name="confirm" required className="mt-[3px] accent-fg" />
         <span>{confirmLabel}</span>

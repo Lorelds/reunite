@@ -35,3 +35,20 @@ export async function rejectReport(reportId: string, form: FormData) {
   await db.from("reports").update({ status: "rejected", reject_reason: reason.data }).eq("id", reportId).eq("status", "pending_review");
   revalidatePath("/admin");
 }
+
+// The transfer itself happens in the bank or gateway dashboard; this records it and
+// releases the held bounty as paid out.
+export async function markClaimPaid(claimId: string) {
+  await requireAdmin();
+  if (!z.string().uuid().safeParse(claimId).success) return;
+  const db = supabaseService();
+  const { data: claim } = await db
+    .from("reward_claims")
+    .update({ status: "paid", paid_at: new Date().toISOString() })
+    .eq("id", claimId)
+    .eq("status", "submitted")
+    .select("report_id")
+    .maybeSingle();
+  if (claim) await db.from("bounties").update({ status: "paid_out" }).eq("report_id", claim.report_id).eq("status", "active");
+  revalidatePath("/admin/pencairan");
+}
