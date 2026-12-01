@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOUND_REPORT, MISSING_REPORT } from "@/lib/report-schema";
+import { FOUND_REPORT, KTP_TYPES, MISSING_REPORT, PHOTO_TYPES, fileProblem } from "@/lib/report-schema";
 
 const png = () => new File([new Uint8Array(10)], "a.png", { type: "image/png" });
 
@@ -52,6 +52,31 @@ describe("MISSING_REPORT", () => {
   it("rejects files of the wrong type", () => {
     const exe = new File([new Uint8Array(4)], "a.exe", { type: "application/x-msdownload" });
     expect(MISSING_REPORT.safeParse({ ...missing, photo: exe }).success).toBe(false);
+  });
+});
+
+describe("event time", () => {
+  const wib = (ms: number) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 16);
+
+  it("rejects a time after now and accepts one before", () => {
+    expect(MISSING_REPORT.safeParse({ ...missing, event_at: wib(Date.now() + 24 * 3600e3) }).success).toBe(false);
+    expect(MISSING_REPORT.safeParse({ ...missing, event_at: wib(Date.now() - 3600e3) }).success).toBe(true);
+  });
+});
+
+describe("fileProblem", () => {
+  const f = (bytes: number, type: string, name = "f") => new File([new Uint8Array(bytes)], name, { type });
+
+  it("accepts photos and KTP files within the limits", () => {
+    expect(fileProblem(f(500_000, "image/jpeg"), PHOTO_TYPES, "Foto")).toBeNull();
+    expect(fileProblem(f(3 * 1024 * 1024, "application/pdf"), KTP_TYPES, "KTP")).toBeNull();
+  });
+
+  it("names the problem for a wrong type, a large PDF and a file over 10 MB", () => {
+    expect(fileProblem(f(10, "image/heic"), PHOTO_TYPES, "Foto")).toMatch(/tidak didukung/);
+    expect(fileProblem(f(10, "application/pdf"), PHOTO_TYPES, "Foto")).toMatch(/JPG atau PNG/);
+    expect(fileProblem(f(3 * 1024 * 1024 + 1, "application/pdf"), KTP_TYPES, "KTP")).toMatch(/3 MB/);
+    expect(fileProblem(f(10 * 1024 * 1024 + 1, "image/png"), PHOTO_TYPES, "Foto")).toMatch(/10 MB/);
   });
 });
 
