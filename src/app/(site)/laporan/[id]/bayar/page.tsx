@@ -14,12 +14,10 @@ async function Escrow({ params, searchParams }: PageProps<"/laporan/[id]/bayar">
   if (!own) notFound();
   const { report } = own;
   const requested = Number((await searchParams).bounty ?? 0);
-  const postFeePaid = report.status !== "awaiting_payment";
   const { data: bounty } = await supabaseService().from("bounties").select("status, amount_idr").eq("report_id", report.id).maybeSingle();
-  const bountyActive = bounty?.status === "active";
-  const allowBounty = report.kind === "missing" && !bountyActive;
+  const open = ["awaiting_payment", "pending_review", "published"].includes(report.status);
 
-  if (postFeePaid && !allowBounty) {
+  if (report.kind !== "missing" || bounty?.status === "active" || !open) {
     return (
       <div className="rounded-card border border-line bg-panel p-[20px] text-[13px]">
         <p>Tidak ada tagihan untuk laporan ini.</p>
@@ -28,7 +26,7 @@ async function Escrow({ params, searchParams }: PageProps<"/laporan/[id]/bayar">
     );
   }
 
-  const initial = Number.isSafeInteger(requested) && requested >= PRICING.BOUNTY_MIN_IDR ? requested : postFeePaid ? PRICING.BOUNTY_PRESETS_IDR[2] : 0;
+  const initial = Number.isSafeInteger(requested) && requested >= PRICING.BOUNTY_MIN_IDR ? requested : PRICING.BOUNTY_PRESETS_IDR[2];
   return (
     <EscrowForm
       key={`${report.status}-${initial}`}
@@ -37,9 +35,8 @@ async function Escrow({ params, searchParams }: PageProps<"/laporan/[id]/bayar">
       name={report.full_name ?? "orang ditemukan"}
       kind={report.kind}
       photoUrl={report.photo_url}
-      postFeePaid={postFeePaid}
-      initialBounty={allowBounty ? initial : 0}
-      allowBounty={allowBounty}
+      initialBounty={initial}
+      canSkip={report.status === "awaiting_payment"}
     />
   );
 }
@@ -48,9 +45,9 @@ export default function PayPage(props: PageProps<"/laporan/[id]/bayar">) {
   return (
     <div className="mx-auto max-w-[1100px] px-[14px] pb-[60px] pt-[32px] desk:px-[34px] desk:pt-[48px]">
       <header className="border-b border-line pb-[24px]">
-        <p className="eyebrow text-[10px]">Secure Bounty Escrow</p>
-        <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.03em] desk:text-[40px]">Selesaikan pembayaran laporan.</h1>
-        <p className="mt-[8px] text-[13px] text-muted">Laporan masuk antrean verifikasi setelah biaya posting dibayar.</p>
+        <p className="eyebrow text-[10px]">Tanda Kasih untuk Penemu</p>
+        <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.03em] desk:text-[40px]">Titipkan tanda kasih.</h1>
+        <p className="mt-[8px] text-[13px] text-muted">Membuat laporan gratis. Tanda kasih bersifat sukarela dan diserahkan kepada orang yang membantu menemukan.</p>
       </header>
       <div className="mt-[24px]">
         <Suspense fallback={<PageLoading />}>

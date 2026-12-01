@@ -50,8 +50,11 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
     }
     const ktpPath = d.ktp ? await upload("ktp", user.id, d.ktp) : null;
 
+    // Filing is free: only a report offering a gift of thanks waits for that payment.
+    const offersGift = "bounty_idr" in d && d.bounty_idr > 0;
     const common = {
       kind,
+      status: offersGift ? "awaiting_payment" : "pending_review",
       reporter_id: user.id,
       gender: d.gender,
       event_at: d.event_at.toISOString(),
@@ -83,5 +86,5 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
   }
 
   const bounty = "bounty_idr" in d ? d.bounty_idr : 0;
-  redirect(`/laporan/${reportId}/bayar${bounty ? `?bounty=${bounty}` : ""}`);
+  redirect(bounty ? `/laporan/${reportId}/bayar?bounty=${bounty}` : "/laporan-saya?terkirim=1");
 }

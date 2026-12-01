@@ -2,16 +2,12 @@ import { PRICING } from "@/config/pricing";
 
 export type FeeInput = {
   bountyIdr: number;
-  postFeePaid?: boolean;
-  postFeeIdr?: number;
   commissionRate?: number;
 };
 
 export type FeeBreakdown = {
   bountyIdr: number;
   commissionIdr: number;
-  postFeeIdr: number;
-  postFeeDueIdr: number;
   totalIdr: number;
 };
 
@@ -21,30 +17,15 @@ function assertRupiah(name: string, value: number) {
   }
 }
 
-// The poster pays bounty + commission + posting fee; the finder later receives the full bounty.
-// When the posting fee was already paid with the report, it is shown but not charged again.
-export function computeFees({
-  bountyIdr,
-  postFeePaid = false,
-  postFeeIdr = PRICING.POST_FEE_IDR,
-  commissionRate = PRICING.COMMISSION_RATE,
-}: FeeInput): FeeBreakdown {
+// Filing a report is free. A reporter who offers a gift of thanks (tanda kasih) pays it
+// plus the platform commission; the finder later receives the full gift.
+export function computeFees({ bountyIdr, commissionRate = PRICING.COMMISSION_RATE }: FeeInput): FeeBreakdown {
   assertRupiah("bountyIdr", bountyIdr);
-  assertRupiah("postFeeIdr", postFeeIdr);
   if (!(commissionRate >= 0 && commissionRate < 1)) {
     throw new RangeError(`commissionRate must be in [0, 1), got ${commissionRate}`);
   }
-
   const commissionIdr = Math.round(bountyIdr * commissionRate);
-  const postFeeDueIdr = postFeePaid ? 0 : postFeeIdr;
-
-  return {
-    bountyIdr,
-    commissionIdr,
-    postFeeIdr,
-    postFeeDueIdr,
-    totalIdr: bountyIdr + commissionIdr + postFeeDueIdr,
-  };
+  return { bountyIdr, commissionIdr, totalIdr: bountyIdr + commissionIdr };
 }
 
 export function formatRupiah(value: number) {
@@ -53,8 +34,9 @@ export function formatRupiah(value: number) {
 
 // What goes back to the payer, by why the report ended:
 // - "full": rejected by moderation, the service was never delivered.
-// - "bounty_and_commission": taken down as a hoax; the posting fee covered the review.
-// - "bounty_only": withdrawn or closed with no finder to pay; posting fee and commission were earned.
+// - "bounty_and_commission": taken down as a hoax; a posting fee paid before reports were free is kept.
+// - "bounty_only": withdrawn or closed with no finder to pay; the commission was earned.
+// post_fee_idr is only above zero on payments made before reports became free.
 export type RefundPolicy = "full" | "bounty_and_commission" | "bounty_only";
 
 export function refundAmount(

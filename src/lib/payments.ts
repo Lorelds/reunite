@@ -23,18 +23,20 @@ export function verifySignature(body: string, signature: string | null) {
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
-export async function createPayment(opts: { reportId: string; payerId: string; bountyIdr: number; postFeePaid: boolean }) {
-  const fees = computeFees({ bountyIdr: opts.bountyIdr, postFeePaid: opts.postFeePaid });
+// A payment exists only for a gift of thanks (tanda kasih); filing a report is free.
+export async function createPayment(opts: { reportId: string; payerId: string; bountyIdr: number }) {
+  if (opts.bountyIdr <= 0) throw new RangeError("A payment needs a gift of thanks above zero");
+  const fees = computeFees({ bountyIdr: opts.bountyIdr });
   const db = supabaseService();
   const { data, error } = await db
     .from("payments")
     .insert({
       report_id: opts.reportId,
       payer_id: opts.payerId,
-      kind: opts.bountyIdr > 0 ? "bounty" : "post_fee",
+      kind: "bounty",
       bounty_idr: fees.bountyIdr,
       commission_idr: fees.commissionIdr,
-      post_fee_idr: fees.postFeeDueIdr,
+      post_fee_idr: 0,
       total_idr: fees.totalIdr,
       provider: serverEnv().PAYMENT_PROVIDER,
     })
@@ -42,12 +44,10 @@ export async function createPayment(opts: { reportId: string; payerId: string; b
     .single();
   if (error) throw error;
 
-  if (opts.bountyIdr > 0) {
-    const { error: bErr } = await db
-      .from("bounties")
-      .upsert({ report_id: opts.reportId, amount_idr: opts.bountyIdr, status: "pending", payment_id: data.id });
-    if (bErr) throw bErr;
-  }
+  const { error: bErr } = await db
+    .from("bounties")
+    .upsert({ report_id: opts.reportId, amount_idr: opts.bountyIdr, status: "pending", payment_id: data.id });
+  if (bErr) throw bErr;
   const env = serverEnv();
   if (env.PAYMENT_PROVIDER === "MIDTRANS") {
     let snap: Awaited<ReturnType<typeof createSnapTransaction>>;
@@ -55,7 +55,7 @@ export async function createPayment(opts: { reportId: string; payerId: string; b
       snap = await createSnapTransaction(data.id, fees.totalIdr, {
         bounty_idr: fees.bountyIdr,
         commission_idr: fees.commissionIdr,
-        post_fee_idr: fees.postFeeDueIdr,
+        post_fee_idr: 0,
       });
     } catch (e) {
       // No checkout exists, so this payment can never complete.
@@ -92,14 +92,13 @@ export async function applyNotification(n: Notification) {
     .update({ status: n.status, paid_at: n.status === "paid" ? new Date().toISOString() : null })
     .eq("id", n.paymentId)
     .eq("status", "pending")
-    .select("id, report_id, post_fee_idr, bounty_idr")
+    .select("id, report_id, bounty_idr")
     .maybeSingle();
   if (error) throw error;
   if (!payment || n.status !== "paid") return payment;
 
-  if (payment.post_fee_idr > 0) {
-    await db.from("reports").update({ status: "pending_review" }).eq("id", payment.report_id).eq("status", "awaiting_payment");
-  }
+  // A report filed with a gift of thanks waits for it to be paid before moderation.
+  await db.from("reports").update({ status: "pending_review" }).eq("id", payment.report_id).eq("status", "awaiting_payment");
   if (payment.bounty_idr > 0) {
     await db
       .from("bounties")

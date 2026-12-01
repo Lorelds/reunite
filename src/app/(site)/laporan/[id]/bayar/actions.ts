@@ -9,7 +9,7 @@ import { supabaseService } from "@/lib/supabase/server";
 
 const INPUT = z.object({
   reportId: z.string().uuid(),
-  bounty: z.coerce.number().int().refine((v) => v === 0 || (v >= PRICING.BOUNTY_MIN_IDR && v <= PRICING.BOUNTY_MAX_IDR), "Nominal bounty tidak valid."),
+  bounty: z.coerce.number().int().refine((v) => v >= PRICING.BOUNTY_MIN_IDR && v <= PRICING.BOUNTY_MAX_IDR, "Pilih nominal tanda kasih yang valid."),
   method: z.enum(["va", "qris"]),
 });
 
@@ -19,12 +19,10 @@ export async function startPayment(_prev: string | null, form: FormData): Promis
   const own = await getOwnReport(parsed.data.reportId);
   if (!own) return "Laporan tidak ditemukan.";
 
-  const postFeePaid = own.report.status !== "awaiting_payment";
-  if (postFeePaid && parsed.data.bounty === 0) return "Pilih nominal bounty untuk melanjutkan.";
-  if (["rejected", "resolved", "archived"].includes(own.report.status)) return "Laporan ini tidak bisa menerima pembayaran.";
+  if (own.report.kind !== "missing" || ["rejected", "resolved", "archived"].includes(own.report.status)) return "Laporan ini tidak bisa menerima pembayaran.";
 
   const { data: existing } = await supabaseService().from("bounties").select("status").eq("report_id", own.report.id).maybeSingle();
-  if (parsed.data.bounty > 0 && existing?.status === "active") return "Laporan ini sudah memiliki bounty aktif.";
+  if (existing?.status === "active") return "Laporan ini sudah memiliki tanda kasih aktif.";
 
   let checkoutUrl: string;
   try {
@@ -32,7 +30,6 @@ export async function startPayment(_prev: string | null, form: FormData): Promis
       reportId: own.report.id,
       payerId: own.user.id,
       bountyIdr: parsed.data.bounty,
-      postFeePaid,
     }));
   } catch (e) {
     console.error("createPayment failed", e);
@@ -40,4 +37,14 @@ export async function startPayment(_prev: string | null, form: FormData): Promis
   }
   // Midtrans Snap lets the payer pick the method on its own page.
   redirect(checkoutUrl.startsWith("/") ? `${checkoutUrl}?metode=${parsed.data.method}` : checkoutUrl);
+}
+
+// The reporter changes their mind about the gift: the report goes to moderation without it.
+export async function skipGift(reportId: string) {
+  const own = await getOwnReport(reportId);
+  if (!own || own.report.status !== "awaiting_payment") redirect("/laporan-saya");
+  const db = supabaseService();
+  await db.from("bounties").delete().eq("report_id", own.report.id).eq("status", "pending");
+  await db.from("reports").update({ status: "pending_review" }).eq("id", own.report.id).eq("status", "awaiting_payment");
+  redirect("/laporan-saya?terkirim=1");
 }
