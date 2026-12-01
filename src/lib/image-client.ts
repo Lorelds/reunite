@@ -2,7 +2,6 @@
 // bodies over 4.5 MB, so photos are re-encoded here before the form is sent.
 
 export const PHOTO_MAX_SIDE = 1600;
-export const MAX_PDF_BYTES = 3 * 1024 * 1024;
 
 async function loadImage(file: File) {
   const url = URL.createObjectURL(file);
