@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { startTransition, useActionState, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_PDF_BYTES, blurredCopy, setInputFiles, shrinkImage } from "@/lib/image-client";
 import type { SubmitState } from "./actions";
 
@@ -148,6 +148,39 @@ export function Field({ label, name, required, children, wide }: { label: string
       </span>
       {children}
     </label>
+  );
+}
+
+// "Now" in Indonesian western time, in the format a datetime-local input uses.
+function jakartaNow() {
+  const parts = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  return parts.replace(" ", "T");
+}
+
+const FUTURE_MESSAGE = "Waktu tidak boleh di masa depan.";
+
+// A disappearance cannot be scheduled: the picker stops at now and a typed future time
+// is flagged at once, before the step can be left. The server checks it again.
+export function PastDateTimeInput({ id }: { id: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (ref.current) ref.current.max = jakartaNow();
+  }, []);
+
+  function check(input: HTMLInputElement) {
+    input.max = jakartaNow();
+    const future = input.value !== "" && input.value > input.max;
+    input.setCustomValidity(future ? FUTURE_MESSAGE : "");
+    setError(future ? FUTURE_MESSAGE : null);
+  }
+
+  return (
+    <>
+      <input ref={ref} id={id} name={id} type="datetime-local" required aria-invalid={!!error} className="field" onChange={(e) => check(e.currentTarget)} onBlur={(e) => check(e.currentTarget)} />
+      {error && <span role="alert" className="text-[12px] text-wanted">{error}</span>}
+    </>
   );
 }
 
