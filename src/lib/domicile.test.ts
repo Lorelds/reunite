@@ -26,6 +26,7 @@ describe("directoryCity", () => {
 
   it("respects an explicit choice, including all locations", () => {
     expect(directoryCity("Malang", "Surabaya")).toBe("Malang");
+    expect(directoryCity("semua", "Surabaya")).toBeUndefined();
     expect(directoryCity("", "Surabaya")).toBeUndefined();
   });
 });

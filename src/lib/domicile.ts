@@ -12,9 +12,14 @@ export function domicileOf(user: { user_metadata?: Record<string, unknown> } | n
   return parsed.success ? parsed.data : null;
 }
 
-// The directory's city filter: an explicit choice in the URL wins, including an empty
-// one ("Semua lokasi"); with no choice made, a signed-in user sees their own city.
+export const ALL_CITIES = "semua";
+
+// The directory's city filter: an explicit choice in the URL wins, including
+// kota=semua ("Semua lokasi"); with no choice made, a signed-in user sees their own city.
 export function directoryCity(kotaParam: string | string[] | undefined, domicile: Domicile | null) {
-  if (typeof kotaParam === "string") return kotaParam.trim() || undefined;
+  if (typeof kotaParam === "string") {
+    const city = kotaParam.trim();
+    return city && city !== ALL_CITIES ? city : undefined;
+  }
   return domicile ?? undefined;
 }

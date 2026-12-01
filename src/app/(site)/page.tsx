@@ -4,16 +4,16 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ProfileCard } from "@/components/profile-card";
 import { DIRECTORY_FILTERS, type DirectoryFilters } from "@/lib/directory-filters";
-import { directoryCity, domicileOf } from "@/lib/domicile";
+import { ALL_CITIES, directoryCity, domicileOf } from "@/lib/domicile";
 import { directoryStats, listDirectory } from "@/lib/reports";
 import { currentUser } from "@/lib/supabase/server";
 
-// keepAllCities: the user has a domicile, so "all locations" must stay explicit (kota=)
-// or the next link would fall back to their own city.
+// keepAllCities: the user has a domicile, so "all locations" must stay explicit
+// (kota=semua) or the next link would fall back to their own city.
 function withParam(filters: DirectoryFilters, key: keyof DirectoryFilters, value: string, keepAllCities = false) {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...filters, [key]: value })) {
-    if (k === "kota" && keepAllCities && !v) params.set("kota", "");
+    if (k === "kota" && keepAllCities && !v) params.set("kota", ALL_CITIES);
     else if (v !== undefined && v !== "" && v !== "semua" && !(k === "urut" && v === "terbaru")) params.set(k, String(v));
   }
   const qs = params.toString();
@@ -70,8 +70,8 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
           <label className="flex min-h-[46px] items-center gap-[8px] bg-panel px-[12px]">
             <Image src="/figma/icon-pin.svg" alt="" width={13} height={14} />
             <span className="sr-only">Kota</span>
-            <select name="kota" defaultValue={filters.kota ?? ""} className="w-full bg-transparent text-[13px] text-muted focus:outline-none">
-              <option value="">Semua lokasi</option>
+            <select name="kota" defaultValue={filters.kota ?? ALL_CITIES} className="w-full bg-transparent text-[13px] text-muted focus:outline-none">
+              <option value={ALL_CITIES}>Semua lokasi</option>
               {cityOptions.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
