@@ -1,4 +1,5 @@
 import "server-only";
+import type { DirectoryFilters } from "@/lib/directory-filters";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -34,18 +35,6 @@ export type Report = {
   reject_reason: string | null;
 };
 
-export const DIRECTORY_FILTERS = z.object({
-  q: z.string().trim().max(80).optional().catch(undefined),
-  kota: z.string().trim().max(60).optional().catch(undefined),
-  area: z.string().trim().max(80).optional().catch(undefined),
-  status: z.enum(["semua", "dicari", "ditemukan"]).catch("semua"),
-  umin: z.coerce.number().int().min(0).max(120).optional().catch(undefined),
-  umax: z.coerce.number().int().min(0).max(120).optional().catch(undefined),
-  waktu: z.enum(["semua", "7", "30", "90"]).catch("semua"),
-  urut: z.enum(["terbaru", "terlama"]).catch("terbaru"),
-});
-
-export type DirectoryFilters = z.infer<typeof DIRECTORY_FILTERS>;
 
 // Browsers may not read contact_phone or ktp_path (column grants, R-11), so name columns instead of "*".
 const PUBLIC_COLUMNS =
@@ -69,8 +58,11 @@ export async function listDirectory(filters: DirectoryFilters) {
     query = query.or(`full_name.ilike.%${q}%,features.ilike.%${q}%,clothing.ilike.%${q}%`);
   }
   if (filters.area) query = query.ilike("address", `%${escapeLike(filters.area)}%`);
-  if (filters.umin !== undefined) query = query.gte("age", filters.umin);
-  if (filters.umax !== undefined) query = query.lte("age", filters.umax);
+  // A reversed range (min 50, max 10) is read the way it was meant.
+  const [ageFrom, ageTo] =
+    filters.umin !== undefined && filters.umax !== undefined && filters.umin > filters.umax ? [filters.umax, filters.umin] : [filters.umin, filters.umax];
+  if (ageFrom !== undefined) query = query.gte("age", ageFrom);
+  if (ageTo !== undefined) query = query.lte("age", ageTo);
   if (filters.waktu !== "semua") {
     const since = new Date(Date.now() - Number(filters.waktu) * 86_400_000).toISOString();
     query = query.gte("event_at", since);
