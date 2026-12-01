@@ -12,7 +12,7 @@ const OPTIONS = [
     eyebrow: "Laporan Keluarga / Kerabat",
     title: "Laporkan Orang Hilang",
     body: "Buat laporan pencarian untuk anggota keluarga atau kerabat yang tidak diketahui keberadaannya.",
-    points: ["Unggah foto terbaru dan ciri fisik", "Tandai lokasi terakhir terlihat", "Opsional: aktifkan bounty escrow"],
+    points: ["Unggah foto terbaru dan ciri fisik", "Tandai lokasi terakhir terlihat", "Opsional: titipkan tanda kasih untuk penemu"],
     cta: "Laporkan Orang Hilang",
     primary: true,
   },
