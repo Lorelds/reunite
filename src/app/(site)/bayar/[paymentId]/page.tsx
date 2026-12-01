@@ -4,7 +4,7 @@ import { z } from "zod";
 import { PageLoading } from "@/components/page-loading";
 import { formatRupiah } from "@/lib/fees";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
-import { simulate } from "./actions";
+import { SimulatorButtons } from "./simulator-buttons";
 
 export const metadata = { title: "Checkout (simulasi) — REUNITE" };
 
@@ -36,10 +36,7 @@ async function Checkout({ params, searchParams }: PageProps<"/bayar/[paymentId]"
         <dt className="border-t border-line pt-[8px] font-bold">Total</dt><dd className="border-t border-line pt-[8px] text-right font-bold">{formatRupiah(p.total_idr)}</dd>
       </dl>
       {p.status === "pending" ? (
-        <div className="mt-[18px] grid gap-[10px] sm:grid-cols-2">
-          <form action={simulate.bind(null, p.id, "paid")}><button className="btn btn-primary w-full">Simulasikan pembayaran berhasil</button></form>
-          <form action={simulate.bind(null, p.id, "failed")}><button className="btn btn-ghost w-full">Simulasikan gagal</button></form>
-        </div>
+        <SimulatorButtons paymentId={p.id} />
       ) : (
         <p className="mt-[18px] text-[13px]">Status pembayaran: <strong>{p.status === "paid" ? "Berhasil" : p.status}</strong></p>
       )}
