@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
+import { SubmitButton } from "@/components/submit-button";
 import type { CloseState } from "./actions";
 
 export function CloseForm({
@@ -16,7 +17,7 @@ export function CloseForm({
   tone: "primary" | "ghost";
   children?: ReactNode;
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  const [state, formAction] = useActionState(action, null);
   return (
     <form action={formAction} className="mt-[16px] grid gap-[12px]">
       {children}
@@ -25,9 +26,9 @@ export function CloseForm({
         <span>{confirmLabel}</span>
       </label>
       {state?.error && <p role="alert" className="text-[12px] text-wanted">{state.error}</p>}
-      <button disabled={pending} className={`btn ${tone === "primary" ? "btn-primary" : "btn-ghost"} w-full`}>
-        {pending ? "Memproses…" : submitLabel}
-      </button>
+      <SubmitButton pendingLabel="Memproses" className={`btn ${tone === "primary" ? "btn-primary" : "btn-ghost"} w-full`}>
+        {submitLabel}
+      </SubmitButton>
     </form>
   );
 }
