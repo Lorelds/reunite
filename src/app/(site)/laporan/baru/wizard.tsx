@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MAX_PDF_BYTES, blurredCopy, setInputFiles, shrinkImage } from "@/lib/image-client";
+import { blurredCopy, setInputFiles, shrinkImage } from "@/lib/image-client";
+import { KTP_TYPES, PHOTO_TYPES, fileProblem } from "@/lib/report-schema";
 import type { SubmitState } from "./actions";
 
 export type Step = { title: string; label: string; hint: string; fields: string[]; body: ReactNode };
@@ -189,23 +190,41 @@ export function PhotoInput({ name, label, hint, accept, blurredName }: { name: s
   const [preview, setPreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const blurredRef = useRef<HTMLInputElement>(null);
+
+  function reject(input: HTMLInputElement, message: string) {
+    input.value = "";
+    if (blurredRef.current) blurredRef.current.value = "";
+    setFileName(null);
+    setPreview(null);
+    setError(message);
+  }
 
   async function pick(input: HTMLInputElement) {
     const original = input.files?.[0];
-    setFileName(original?.name ?? null);
-    setPreview(original && original.type.startsWith("image/") ? URL.createObjectURL(original) : null);
+    setError(null);
     if (blurredRef.current) blurredRef.current.value = "";
-    if (!original || !original.type.startsWith("image/")) return;
+    if (!original) {
+      setFileName(null);
+      setPreview(null);
+      return;
+    }
+    if (!PHOTO_TYPES.includes(original.type)) return reject(input, fileProblem(original, PHOTO_TYPES, "Foto")!);
+    setFileName(original.name);
+    setPreview(URL.createObjectURL(original));
     setBusy(true);
     try {
       setInputFiles(input, [await shrinkImage(original)]);
       if (blurredRef.current) setInputFiles(blurredRef.current, [await blurredCopy(original)]);
     } catch {
-      // Unreadable in this browser: send the original and let the server check it.
+      // Unreadable in this browser: the original goes as it is, if it is within the limit.
     } finally {
       setBusy(false);
     }
+    const sent = input.files?.[0];
+    const tooBig = sent && fileProblem(sent, PHOTO_TYPES, "Foto");
+    if (tooBig) reject(input, tooBig);
   }
   return (
     <label className="flex cursor-pointer flex-col gap-[16px] rounded-card border border-dashed border-line-strong p-[14px] hover:border-muted sm:flex-row sm:items-center">
@@ -224,6 +243,7 @@ export function PhotoInput({ name, label, hint, accept, blurredName }: { name: s
       </span>
       <input type="file" name={name} accept={accept} required className="sr-only" onChange={(e) => pick(e.currentTarget)} />
       {blurredName && <input ref={blurredRef} type="file" name={blurredName} hidden tabIndex={-1} aria-hidden />}
+      {error && <span role="alert" className="block text-[12px] text-wanted sm:basis-full">{error}</span>}
     </label>
   );
 }
@@ -237,18 +257,18 @@ export function DocInput({ name, required }: { name: string; required?: boolean 
     setError(null);
     setFileName(f?.name ?? null);
     if (!f) return;
-    if (f.type === "application/pdf") {
-      if (f.size > MAX_PDF_BYTES) {
-        input.value = "";
-        setFileName(null);
-        setError("PDF maksimal 3 MB. Foto KTP (JPG/PNG) boleh lebih besar karena dikecilkan otomatis.");
+    if (f.type !== "application/pdf" && KTP_TYPES.includes(f.type)) {
+      try {
+        setInputFiles(input, [await shrinkImage(f)]);
+      } catch {
+        // Unreadable in this browser: the original goes as it is, if it is within the limit.
       }
-      return;
     }
-    try {
-      setInputFiles(input, [await shrinkImage(f)]);
-    } catch {
-      // Send the original; the server validates it.
+    const problem = fileProblem(input.files?.[0] ?? f, KTP_TYPES, "KTP");
+    if (problem) {
+      input.value = "";
+      setFileName(null);
+      setError(problem);
     }
   }
 
