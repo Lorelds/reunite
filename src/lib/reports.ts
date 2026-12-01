@@ -111,15 +111,12 @@ export async function getClosedCase(caseCode: string) {
   return data as { case_code: string; status: "resolved" | "archived" } | null;
 }
 
-export async function getActiveBounty(reportId: string) {
+// Whether the reporter has paid a gift of thanks (tanda kasih). The amount is not
+// shown in public: REUNITE is a place to help, not to hunt for money.
+export async function offersGiftOfThanks(reportId: string) {
   const supabase = await supabaseServer();
-  const { data } = await supabase
-    .from("bounties")
-    .select("amount_idr, status")
-    .eq("report_id", reportId)
-    .eq("status", "active")
-    .maybeSingle();
-  return data as { amount_idr: number; status: string } | null;
+  const { data } = await supabase.from("bounties").select("status").eq("report_id", reportId).eq("status", "active").maybeSingle();
+  return Boolean(data);
 }
 
 const DATE_FMT = new Intl.DateTimeFormat("id-ID", {

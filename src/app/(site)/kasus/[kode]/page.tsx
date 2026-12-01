@@ -7,8 +7,7 @@ import { BlurredPhoto } from "@/components/blurred-photo";
 import { LocationMap } from "@/components/location-map";
 import { ShareCase } from "@/components/share-case";
 import { StatusBadge } from "@/components/status-badge";
-import { formatRupiah } from "@/lib/fees";
-import { formatEventDate, formatLongDate, getActiveBounty, getClosedCase, getPublicReport, type Report } from "@/lib/reports";
+import { formatEventDate, formatLongDate, getClosedCase, getPublicReport, offersGiftOfThanks, type Report } from "@/lib/reports";
 import { HoaxReport } from "./hoax-report";
 
 function Facts({ items }: { items: [string, string | null][] }) {
@@ -50,7 +49,7 @@ async function Case({ params }: { params: PageProps<"/kasus/[kode]">["params"] }
 }
 
 async function MissingCase({ report }: { report: Report }) {
-  const bounty = await getActiveBounty(report.id);
+  const gift = await offersGiftOfThanks(report.id);
   const name = report.full_name ?? "Tanpa nama";
   return (
     <div className="mx-auto max-w-[1200px] px-[14px] pb-[60px] pt-[28px] desk:px-[34px] desk:pt-[42px]">
@@ -73,13 +72,10 @@ async function MissingCase({ report }: { report: Report }) {
             {report.age !== null ? `${report.age} tahun · ` : ""}Terakhir terlihat {formatLongDate(report.event_at)}
           </p>
 
-          {bounty && (
-            <div className="mt-[18px] flex items-center justify-between rounded-card border border-amber-600/60 bg-amber-950/25 px-[16px] py-[14px]">
-              <div>
-                <p className="text-[11px] font-bold tracking-[0.08em] text-amber-400">BOUNTY TERVERIFIKASI</p>
-                <p className="mt-[2px] text-[11px] text-muted">Dana dipegang payment gateway berizin hingga kasus selesai</p>
-              </div>
-              <p className="text-[17px] font-bold">{formatRupiah(bounty.amount_idr)}</p>
+          {gift && (
+            <div className="mt-[18px] rounded-card border border-amber-600/60 bg-amber-950/25 px-[16px] py-[14px]">
+              <p className="text-[11px] font-bold tracking-[0.08em] text-amber-400">TANDA KASIH</p>
+              <p className="mt-[2px] text-[12px] text-muted">Pelapor bersedia memberikan tanda kasih kepada orang yang membantu menemukan.</p>
             </div>
           )}
 
