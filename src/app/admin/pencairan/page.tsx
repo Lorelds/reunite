@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { SubmitButton } from "@/components/submit-button";
 import { formatRupiah } from "@/lib/fees";
 import { formatEventDate } from "@/lib/reports";
 import { supabaseService } from "@/lib/supabase/server";
@@ -71,7 +72,7 @@ async function Payouts() {
               </div>
               <form action={markClaimPaid.bind(null, c.id)} className="grid content-start gap-[8px]">
                 <p className="text-[11px] text-muted">Cocokkan nama rekening dengan pengirim petunjuk, transfer, lalu tandai.</p>
-                <button className="btn btn-primary w-full">Tandai sudah ditransfer</button>
+                <SubmitButton pendingLabel="Menyimpan" className="btn btn-primary w-full">Tandai sudah ditransfer</SubmitButton>
               </form>
             </li>
           ))}
