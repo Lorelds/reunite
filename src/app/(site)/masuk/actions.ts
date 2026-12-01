@@ -43,7 +43,7 @@ export async function loginAction(prev: LoginState, form: FormData): Promise<Log
         mode,
         email: email.data,
         name,
-        error: noAccount ? "Email ini belum terdaftar. Buat akun lewat tab Registrasi." : "Kode gagal dikirim. Tunggu sebentar lalu coba lagi.",
+        error: noAccount ? "Email ini belum terdaftar. Buat akun lewat tab Registrasi." : sendErrorMessage(error),
       };
     }
     return { step: "code", mode, email: email.data, name, info: `Kode 6 digit dikirim ke ${email.data}.`, sentAt: Date.now() };
@@ -63,4 +63,15 @@ export async function logoutAction() {
   const supabase = await supabaseServer();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+// Supabase allows one code per email per 60 s and caps emails per hour for the whole
+// project; both come back as 429. Say which one, so people wait instead of retrying.
+function sendErrorMessage(error: { status?: number; code?: string; message: string }) {
+  const wait = error.message.match(/after (\d+) seconds?/i);
+  if (wait) return `Kode baru bisa diminta lagi dalam ${wait[1]} detik. Cek dulu email sebelumnya, termasuk folder Spam.`;
+  if (error.status === 429 || /rate limit/i.test(`${error.code ?? ""} ${error.message}`)) {
+    return "Terlalu banyak permintaan kode saat ini. Coba lagi dalam beberapa menit.";
+  }
+  return "Kode gagal dikirim. Tunggu sebentar lalu coba lagi.";
 }
