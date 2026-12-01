@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
+import { SubmitButton } from "@/components/submit-button";
 import { formatEventDate, type ReportKind } from "@/lib/reports";
 import { supabaseService } from "@/lib/supabase/server";
 import { addPhoneBlock, dismissHoaxFlags, takeDownHoax, unblock } from "../actions";
@@ -115,11 +116,11 @@ async function Board() {
                       <input type="checkbox" name="block" defaultChecked={prior > 0} className="mt-[2px] accent-fg" />
                       Blokir akun dan nomor pelapor{prior > 0 ? " (pelanggar berulang)" : ""}
                     </label>
-                    <button className="btn btn-primary w-full">Turunkan sebagai hoaks</button>
+                    <SubmitButton pendingLabel="Menurunkan" className="btn btn-primary w-full">Turunkan sebagai hoaks</SubmitButton>
                     <p className="text-[10px] text-faint">Bounty dan komisi dikembalikan; biaya posting tidak.</p>
                   </form>
                   <form action={dismissHoaxFlags.bind(null, r.id)}>
-                    <button className="btn btn-ghost w-full">Abaikan tanda, laporan valid</button>
+                    <SubmitButton pendingLabel="Menyimpan" className="btn btn-ghost w-full">Abaikan tanda, laporan valid</SubmitButton>
                   </form>
                 </div>
               </li>
@@ -141,7 +142,7 @@ async function Board() {
                     <span className="ml-[8px] text-muted">{e.reason} · {formatEventDate(e.created_at)}</span>
                   </span>
                   <form action={unblock.bind(null, e.id)}>
-                    <button className="text-[11px] text-muted underline hover:text-fg">Buka blokir</button>
+                    <SubmitButton pendingLabel="Membuka" className="text-[11px] text-muted underline hover:text-fg">Buka blokir</SubmitButton>
                   </form>
                 </li>
               ))}
@@ -154,7 +155,7 @@ async function Board() {
           <p className="eyebrow text-[10px]">Blokir nomor manual</p>
           <input name="phone" required inputMode="tel" pattern="[0-9 +\-]{9,18}" placeholder="0812 3456 7890" aria-label="Nomor HP" className="field h-[38px] text-[12px]" />
           <input name="reason" required minLength={5} maxLength={200} placeholder="Alasan (mis. penipuan via WhatsApp)" aria-label="Alasan" className="field h-[38px] text-[12px]" />
-          <button className="btn btn-ghost w-full">Tambah ke daftar blokir</button>
+          <SubmitButton pendingLabel="Menambahkan" className="btn btn-ghost w-full">Tambah ke daftar blokir</SubmitButton>
         </form>
       </div>
     </>

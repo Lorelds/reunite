@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
+import { SubmitButton } from "@/components/submit-button";
 import { privatePhotoUrls } from "@/lib/case-closing";
 import { formatRupiah } from "@/lib/fees";
 import { formatEventDate, type Report } from "@/lib/reports";
@@ -90,11 +91,11 @@ async function Queue() {
               </div>
               <div className="grid content-start gap-[8px]">
                 <form action={publishReport.bind(null, r.id)}>
-                  <button className="btn btn-primary w-full">Setujui &amp; publikasikan</button>
+                  <SubmitButton pendingLabel="Memublikasikan" className="btn btn-primary w-full">Setujui &amp; publikasikan</SubmitButton>
                 </form>
                 <form action={rejectReport.bind(null, r.id)} className="grid gap-[6px]">
                   <input name="reason" required minLength={5} maxLength={300} placeholder="Alasan penolakan" aria-label="Alasan penolakan" className="field h-[38px] text-[12px]" />
-                  <button className="btn btn-ghost w-full">Tolak laporan</button>
+                  <SubmitButton pendingLabel="Menolak" className="btn btn-ghost w-full">Tolak laporan</SubmitButton>
                 </form>
               </div>
             </li>
