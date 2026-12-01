@@ -113,9 +113,7 @@ export function FoundForm() {
                 </Field>
               </div>
               <div className="mt-[16px]"><DocInput name="ktp" /></div>
-              <p className="mt-[16px] text-[12px] text-muted">
-                Biaya posting laporan: <strong className="text-fg">{formatRupiah(PRICING.POST_FEE_IDR)}</strong>, dibayar setelah laporan dikirim.
-              </p>
+              <p className="mt-[16px] text-[12px] text-muted">Membuat laporan di REUNITE gratis.</p>
               <Consent />
             </>
           ),

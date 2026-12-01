@@ -142,15 +142,18 @@ export function MissingForm() {
                 <input type="hidden" name="bounty_idr" value={withBounty ? bounty : 0} />
               </div>
 
-              <div className="mt-[16px] rounded-card border border-amber-600/50 bg-amber-950/20 p-[14px] text-[12px]">
-                <p className="font-bold tracking-[0.08em] text-amber-400">YANG AKAN DIBAYAR SETELAH KIRIM</p>
-                <dl className="mt-[8px] grid grid-cols-[1fr_auto] gap-y-[4px] text-muted">
-                  <dt>Biaya posting laporan</dt><dd className="text-right text-fg">{formatRupiah(fees.postFeeIdr)}</dd>
-                  {withBounty && (<><dt>Bounty</dt><dd className="text-right text-fg">{formatRupiah(fees.bountyIdr)}</dd>
-                  <dt>Komisi platform</dt><dd className="text-right text-fg">{formatRupiah(fees.commissionIdr)}</dd></>)}
-                  <dt className="font-bold text-fg">Total</dt><dd className="text-right font-bold text-fg">{formatRupiah(fees.totalIdr)}</dd>
-                </dl>
-              </div>
+              {withBounty ? (
+                <div className="mt-[16px] rounded-card border border-amber-600/50 bg-amber-950/20 p-[14px] text-[12px]">
+                  <p className="font-bold tracking-[0.08em] text-amber-400">YANG AKAN DIBAYAR SETELAH KIRIM</p>
+                  <dl className="mt-[8px] grid grid-cols-[1fr_auto] gap-y-[4px] text-muted">
+                    <dt>Tanda kasih</dt><dd className="text-right text-fg">{formatRupiah(fees.bountyIdr)}</dd>
+                    <dt>Komisi platform</dt><dd className="text-right text-fg">{formatRupiah(fees.commissionIdr)}</dd>
+                    <dt className="font-bold text-fg">Total</dt><dd className="text-right font-bold text-fg">{formatRupiah(fees.totalIdr)}</dd>
+                  </dl>
+                </div>
+              ) : (
+                <p className="mt-[16px] text-[12px] text-muted">Membuat laporan di REUNITE gratis. Laporan langsung masuk antrean verifikasi.</p>
+              )}
               <Consent />
             </>
           ),
