@@ -5,7 +5,7 @@ import { formatEventDate } from "@/lib/reports";
 import { supabaseService } from "@/lib/supabase/server";
 import { markClaimPaid } from "../actions";
 
-export const metadata = { title: "Pencairan Imbalan — REUNITE Admin" };
+export const metadata = { title: "Pencairan Tanda Kasih — REUNITE Admin" };
 
 type Claim = {
   id: string;
@@ -100,8 +100,8 @@ export default function PayoutPage() {
   return (
     <div>
       <p className="eyebrow text-[10px]">REUNITE / Secure Admin</p>
-      <h1 className="mt-[8px] font-display text-[30px]">Pencairan Imbalan</h1>
-      <p className="mt-[6px] text-[13px] text-muted">Bounty yang sudah dikonfirmasi keluarga dan dilengkapi rekening penemu.</p>
+      <h1 className="mt-[8px] font-display text-[30px]">Pencairan Tanda Kasih</h1>
+      <p className="mt-[6px] text-[13px] text-muted">Tanda kasih yang sudah dikonfirmasi keluarga dan dilengkapi rekening penemu.</p>
       <Suspense fallback={<p className="mt-[20px] text-muted">Memuat…</p>}>
         <Payouts />
       </Suspense>

@@ -117,7 +117,7 @@ async function Board() {
                       Blokir akun dan nomor pelapor{prior > 0 ? " (pelanggar berulang)" : ""}
                     </label>
                     <SubmitButton pendingLabel="Menurunkan" className="btn btn-primary w-full">Turunkan sebagai hoaks</SubmitButton>
-                    <p className="text-[10px] text-faint">Bounty dan komisi dikembalikan; biaya posting tidak.</p>
+                    <p className="text-[10px] text-faint">Tanda kasih dan komisi dikembalikan ke pelapor.</p>
                   </form>
                   <form action={dismissHoaxFlags.bind(null, r.id)}>
                     <SubmitButton pendingLabel="Menyimpan" className="btn btn-ghost w-full">Abaikan tanda, laporan valid</SubmitButton>
