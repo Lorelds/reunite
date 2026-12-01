@@ -32,6 +32,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   // The simulator returns with ?bayar=berhasil; Midtrans Snap returns with its own transaction_status.
   const paid = sp.bayar === "berhasil" || sp.transaction_status === "settlement" || sp.transaction_status === "capture";
   const awaiting = sp.transaction_status === "pending";
+  const sent = sp.terkirim === "1";
   const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim imbalan; dana dibayarkan setelah diverifikasi admin." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
@@ -52,6 +53,11 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
 
   return (
     <>
+      {sent && (
+        <p role="status" className="mb-[18px] rounded-card border border-found/40 bg-found/10 p-[12px] text-[13px] text-found">
+          Laporan terkirim. Tim REUNITE memverifikasinya sebelum dipublikasikan.
+        </p>
+      )}
       {paid && (
         <p role="status" className="mb-[18px] rounded-card border border-found/40 bg-found/10 p-[12px] text-[13px] text-found">
           Pembayaran berhasil. Laporan Anda masuk antrean verifikasi admin.
@@ -115,7 +121,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
                   {r.status === "rejected" && r.reject_reason && <p className="mt-[4px] text-[12px] text-wanted">Alasan: {r.reject_reason}</p>}
                 </div>
                 <div className="flex flex-wrap gap-[8px] sm:flex-col">
-                  {r.status === "awaiting_payment" && <Link href={`/laporan/${r.id}/bayar`} className="btn btn-primary min-h-[36px]">Bayar biaya posting</Link>}
+                  {r.status === "awaiting_payment" && <Link href={`/laporan/${r.id}/bayar`} className="btn btn-primary min-h-[36px]">Bayar tanda kasih</Link>}
                   {r.kind === "missing" && ["pending_review", "published"].includes(r.status) && bounty?.status !== "active" && (
                     <Link href={`/laporan/${r.id}/bayar`} className="btn btn-ghost min-h-[36px]">Tambah bounty</Link>
                   )}
