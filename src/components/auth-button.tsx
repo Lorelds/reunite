@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/(site)/masuk/actions";
+import { SubmitButton } from "@/components/submit-button";
 import { currentUser } from "@/lib/supabase/server";
 
 export async function AuthButton() {
@@ -13,9 +14,9 @@ export async function AuthButton() {
   }
   return (
     <form action={logoutAction}>
-      <button type="submit" className="btn btn-ghost min-h-[40px] px-[14px]" title={user.email ?? undefined}>
+      <SubmitButton pendingLabel="Keluar" className="btn btn-ghost min-h-[40px] px-[14px]" title={user.email ?? undefined}>
         Keluar
-      </button>
+      </SubmitButton>
     </form>
   );
 }
