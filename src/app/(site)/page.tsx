@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ProfileCard } from "@/components/profile-card";
-import { DIRECTORY_FILTERS, directoryStats, listDirectory, type DirectoryFilters } from "@/lib/reports";
+import { DIRECTORY_FILTERS, type DirectoryFilters } from "@/lib/directory-filters";
+import { directoryStats, listDirectory } from "@/lib/reports";
 
 function withParam(filters: DirectoryFilters, key: keyof DirectoryFilters, value: string) {
   const params = new URLSearchParams();
