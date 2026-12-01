@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_PDF_BYTES, blurredCopy, setInputFiles, shrinkImage } from "@/lib/image-client";
 import type { SubmitState } from "./actions";
 
@@ -44,8 +44,30 @@ export function Wizard({
 
   const shown = state?.fields && firstErrorStep >= 0 && firstErrorStep !== current && !pending ? firstErrorStep : current;
 
+  // Passing the action through the form's action prop makes React 19 reset every field
+  // once the action returns, so a single server-side error wiped the whole report,
+  // photos included, and the emptied required photo on a hidden step then blocked the
+  // next submit silently. Submitting by hand keeps what was typed and picked.
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const invalid = steps.findIndex((_, i) => !stepComplete(i));
+    if (invalid >= 0) {
+      setCurrent(invalid);
+      setTimeout(() => stepValid(invalid), 50);
+      return;
+    }
+    const data = new FormData(e.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
+  function stepComplete(i: number) {
+    const section = formRef.current?.querySelector<HTMLElement>(`[data-step="${i}"]`);
+    const inputs = section?.querySelectorAll<HTMLInputElement>("input, select, textarea") ?? [];
+    return [...inputs].every((el) => el.checkValidity());
+  }
+
   return (
-    <form ref={formRef} action={formAction} noValidate={false} className="scroll-mt-[90px]">
+    <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-[90px]">
       <ol className="grid grid-cols-5 gap-px overflow-hidden rounded-card border border-line bg-line" style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}>
         {steps.map((s, i) => (
           <li key={s.label} className="bg-panel">
