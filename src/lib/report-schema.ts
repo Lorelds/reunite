@@ -30,6 +30,18 @@ const optional = (max = 300) =>
     .optional()
     .transform((v) => (v ? v : null));
 
+// The same limits the server applies, checked in the browser the moment a file is
+// picked so a report is not refused only after it has been filled in.
+export function fileProblem(file: File, types: string[], label: string): string | null {
+  if (!types.includes(file.type)) {
+    const allowed = types.includes("application/pdf") ? "JPG, PNG, atau PDF" : "JPG atau PNG";
+    return `Format ${label.toLowerCase()} tidak didukung. Gunakan ${allowed}.`;
+  }
+  if (file.type === "application/pdf" && file.size > MAX_PDF_BYTES) return `${label} PDF maksimal 3 MB. Foto (JPG/PNG) boleh lebih besar karena dikecilkan otomatis.`;
+  if (file.size > MAX_UPLOAD_BYTES) return `${label} maksimal 10 MB.`;
+  return null;
+}
+
 const file = (types: string[], label: string) =>
   z
     .instanceof(File)

@@ -5,7 +5,7 @@ import { formatRupiah } from "@/lib/fees";
 import { CITIES } from "@/lib/report-schema";
 import { PinPicker } from "@/components/pin-picker";
 import { submitReport } from "./actions";
-import { Consent, DocInput, Field, PhotoInput, Wizard } from "./wizard";
+import { Consent, DocInput, Field, PastDateTimeInput, PhotoInput, Wizard } from "./wizard";
 
 const grid = "grid gap-[16px] sm:grid-cols-2";
 
@@ -67,7 +67,7 @@ export function FoundForm() {
           body: (
             <div className={grid}>
               <Field label="Waktu ditemukan" name="event_at" required>
-                <input id="event_at" name="event_at" type="datetime-local" required className="field" />
+                <PastDateTimeInput id="event_at" />
               </Field>
               <Field label="Kota" name="city" required>
                 <select id="city" name="city" required defaultValue="" className="field">
