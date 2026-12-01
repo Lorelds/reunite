@@ -1,7 +1,5 @@
 "use client";
 
-import { PRICING } from "@/config/pricing";
-import { formatRupiah } from "@/lib/fees";
 import { CITIES } from "@/lib/report-schema";
 import { PinPicker } from "@/components/pin-picker";
 import { submitReport } from "./actions";
