@@ -6,7 +6,7 @@ import { formatEventDate } from "@/lib/reports";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 import { ClaimForm } from "./claim-form";
 
-export const metadata = { title: "Klaim Imbalan — REUNITE" };
+export const metadata = { title: "Klaim Tanda Kasih — REUNITE" };
 
 type Claim = {
   id: string;
@@ -43,9 +43,9 @@ async function Claims() {
   if (claims.length === 0) {
     return (
       <div className="rounded-card border border-dashed border-line p-[40px] text-center">
-        <p className="font-display text-[20px]">Belum ada imbalan untuk Anda.</p>
+        <p className="font-display text-[20px]">Belum ada tanda kasih untuk Anda.</p>
         <p className="mx-auto mt-[6px] max-w-[460px] text-[13px] text-muted">
-          Jika petunjuk Anda membantu sebuah keluarga, mereka dapat memilih Anda sebagai penemu saat menutup kasus. Imbalannya
+          Jika petunjuk Anda membantu sebuah keluarga, mereka dapat memilih Anda sebagai penemu saat menutup kasus. Tanda kasihnya
           akan muncul di sini. Kirim petunjuk saat sudah masuk ke akun agar bisa dipilih.
         </p>
         <Link href="/" className="btn btn-ghost mt-[16px]">Lihat kasus aktif</Link>
@@ -61,7 +61,7 @@ async function Claims() {
           <li key={c.id} className="rounded-card border border-line bg-panel p-[20px]">
             <div className="flex flex-col gap-[10px] sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="text-[10px] font-bold tracking-[0.08em] text-found">IMBALAN PENEMU · KASUS #{c.reports.case_code}</p>
+                <p className="text-[10px] font-bold tracking-[0.08em] text-found">TANDA KASIH PENEMU · KASUS #{c.reports.case_code}</p>
                 <p className="mt-[6px] font-display text-[20px]">{c.reports.full_name ?? "Orang ditemukan"} sudah kembali.</p>
                 <p className="text-[12px] text-muted">Dikonfirmasi keluarga {formatEventDate(c.created_at)}</p>
               </div>
@@ -99,8 +99,8 @@ export default function ClaimPage() {
     <div className="mx-auto max-w-[900px] px-[14px] pb-[60px] pt-[32px] desk:px-[34px] desk:pt-[48px]">
       <header className="mb-[24px] border-b border-line pb-[24px]">
         <p className="eyebrow text-[10px]">Finder Reward Claim</p>
-        <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.03em] desk:text-[40px]">Klaim Imbalan</h1>
-        <p className="mt-[8px] text-[13px] text-muted">Imbalan dibayarkan dari dana bounty yang ditahan sejak laporan dibuat.</p>
+        <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.03em] desk:text-[40px]">Klaim Tanda Kasih</h1>
+        <p className="mt-[8px] text-[13px] text-muted">Tanda kasih dari keluarga, dititipkan sejak laporan dibuat dan diserahkan setelah pertemuan dikonfirmasi.</p>
       </header>
       <Suspense fallback={<PageLoading />}>
         <Claims />
