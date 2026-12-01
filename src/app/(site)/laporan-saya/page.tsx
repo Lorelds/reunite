@@ -33,7 +33,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const paid = sp.bayar === "berhasil" || sp.transaction_status === "settlement" || sp.transaction_status === "capture";
   const awaiting = sp.transaction_status === "pending";
   const sent = sp.terkirim === "1";
-  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim imbalan; dana dibayarkan setelah diverifikasi admin." : null;
+  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim tanda kasih; dana diserahkan setelah diverifikasi admin." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
     .from("reports")
@@ -65,8 +65,8 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
       )}
       {claimsToFill ? (
         <Link href="/klaim-imbalan" className="mb-[18px] flex items-center justify-between gap-[12px] rounded-card border border-found/40 bg-found/10 p-[14px] text-[13px] text-found">
-          <span>Petunjuk Anda membantu sebuah keluarga. Lengkapi data rekening untuk menerima imbalan.</span>
-          <span className="shrink-0 font-bold">Klaim imbalan →</span>
+          <span>Petunjuk Anda membantu sebuah keluarga. Lengkapi data rekening untuk menerima tanda kasih.</span>
+          <span className="shrink-0 font-bold">Klaim tanda kasih →</span>
         </Link>
       ) : null}
       {awaiting && (
@@ -78,7 +78,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
         <p role="status" className="mb-[18px] rounded-card border border-line bg-panel p-[12px] text-[13px]">{closed}</p>
       )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line desk:grid-cols-3">
-        {[["Laporan aktif", String(active)], ["Petunjuk masuk", String(tips)], ["Dana bounty aktif", formatRupiah(escrow)]].map(([k, v]) => (
+        {[["Laporan aktif", String(active)], ["Petunjuk masuk", String(tips)], ["Tanda kasih aktif", formatRupiah(escrow)]].map(([k, v]) => (
           <div key={k} className="bg-panel p-[16px]">
             <dt className="text-[11px] text-muted">{k}</dt>
             <dd className="mt-[6px] font-display text-[24px]">{v}</dd>
@@ -112,7 +112,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
                   <p className="text-[12px] text-muted">#{r.case_code} · {r.city} · {formatEventDate(r.event_at)}</p>
                   {bounty && bounty.status !== "refunded" && (
                     <p className="mt-[4px] text-[12px] text-amber-400">
-                      Bounty {formatRupiah(bounty.amount_idr)} · {BOUNTY_LABEL[bounty.status] ?? bounty.status}
+                      Tanda kasih {formatRupiah(bounty.amount_idr)} · {BOUNTY_LABEL[bounty.status] ?? bounty.status}
                     </p>
                   )}
                   {refunded > 0 && (
@@ -123,7 +123,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
                 <div className="flex flex-wrap gap-[8px] sm:flex-col">
                   {r.status === "awaiting_payment" && <Link href={`/laporan/${r.id}/bayar`} className="btn btn-primary min-h-[36px]">Bayar tanda kasih</Link>}
                   {r.kind === "missing" && ["pending_review", "published"].includes(r.status) && bounty?.status !== "active" && (
-                    <Link href={`/laporan/${r.id}/bayar`} className="btn btn-ghost min-h-[36px]">Tambah bounty</Link>
+                    <Link href={`/laporan/${r.id}/bayar`} className="btn btn-ghost min-h-[36px]">Titipkan tanda kasih</Link>
                   )}
                   {r.status === "published" && <Link href={`/kasus/${r.case_code}`} className="btn btn-ghost min-h-[36px]">Lihat publik</Link>}
                   {!["archived", "resolved"].includes(r.status) && (
@@ -148,7 +148,7 @@ export default function MyReportsPage(props: PageProps<"/laporan-saya">) {
         <div>
           <p className="eyebrow text-[10px]">Akun Pelapor</p>
           <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.03em] desk:text-[40px]">Laporan Saya</h1>
-          <p className="mt-[8px] text-[13px] text-muted">Pantau status verifikasi, petunjuk, dan bounty laporan Anda.</p>
+          <p className="mt-[8px] text-[13px] text-muted">Pantau status verifikasi, petunjuk, dan tanda kasih laporan Anda.</p>
         </div>
         <Link href="/laporan/baru" className="btn btn-primary">+ Buat Laporan</Link>
       </header>

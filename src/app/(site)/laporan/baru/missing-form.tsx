@@ -103,7 +103,7 @@ export function MissingForm() {
         },
         {
           label: "Verifikasi",
-          title: "Kontak Darurat, Bounty & Verifikasi Pelapor",
+          title: "Kontak Darurat, Tanda Kasih & Verifikasi Pelapor",
           hint: "Verifikasi identitas mencegah laporan palsu dan melindungi keluarga.",
           fields: ["reporter_name", "reporter_relation", "contact_phone", "ktp", "bounty_idr", "consent"],
           body: (
@@ -124,7 +124,7 @@ export function MissingForm() {
               <div className="mt-[16px] rounded-card border border-line bg-panel p-[14px]">
                 <label className="flex cursor-pointer items-center justify-between gap-[12px]">
                   <span>
-                    <span className="block text-[13px] font-bold">Sertakan Imbalan (Bounty)</span>
+                    <span className="block text-[13px] font-bold">Sertakan Tanda Kasih (sukarela)</span>
                     <span className="block text-[11px] text-muted">Dana dipegang payment gateway hingga kasus selesai. Komisi platform {PRICING.COMMISSION_RATE * 100}%.</span>
                   </span>
                   <input type="checkbox" role="switch" checked={withBounty} onChange={(e) => setWithBounty(e.target.checked)} className="size-[18px] accent-fg" />

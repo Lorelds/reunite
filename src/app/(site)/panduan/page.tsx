@@ -120,7 +120,7 @@ export default function GuidePage() {
             <h2 id="penipuan" className="text-[10px] font-bold tracking-[0.12em] text-wanted">WASPADA PENIPUAN</h2>
             <p className="mt-[10px] text-[13px] leading-[1.6]">
               Keluarga yang panik sering jadi sasaran. Jangan mentransfer uang kepada orang yang mengaku menemukan atau menahan
-              anggota keluarga Anda. Imbalan di REUNITE hanya dibayarkan lewat platform, setelah Anda sendiri mengonfirmasi
+              anggota keluarga Anda. Tanda kasih di REUNITE hanya diserahkan lewat platform, setelah Anda sendiri mengonfirmasi
               bahwa orangnya sudah kembali.
             </p>
             <p className="mt-[8px] text-[12px] text-muted">Melihat laporan palsu? Tekan &ldquo;Laporkan hoaks&rdquo; di halaman kasus.</p>

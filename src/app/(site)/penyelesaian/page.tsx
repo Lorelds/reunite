@@ -34,7 +34,8 @@ async function Resolution({ searchParams }: PageProps<"/penyelesaian">) {
       .order("created_at", { ascending: false }),
     db.from("payments").select("bounty_idr, commission_idr, post_fee_idr").eq("report_id", r.id).eq("status", "paid"),
   ]);
-  // What archiving gives back: the bounty only; the posting fee and the commission are kept.
+  // What archiving gives back: the gift of thanks only; the commission (and a posting fee
+  // paid before reports were free) is kept.
   const archiveRefund = (paid ?? []).reduce((n, p) => n + refundAmount(p, "bounty_only"), 0);
   const archiveKept = (paid ?? []).reduce((n, p) => n + p.post_fee_idr + p.commission_idr, 0);
   // One choice per person: their latest tip stands for them.
@@ -77,7 +78,7 @@ async function Resolution({ searchParams }: PageProps<"/penyelesaian">) {
                 {bounty && (
                   <fieldset className="grid gap-[8px] rounded-card border border-amber-600/50 bg-amber-950/20 p-[14px]">
                     <legend className="px-[4px] text-[10px] font-bold tracking-[0.08em] text-amber-400">
-                      BOUNTY {formatRupiah(bounty.amount_idr)} · SIAPA YANG MENEMUKAN?
+                      TANDA KASIH {formatRupiah(bounty.amount_idr)} · SIAPA YANG MENEMUKAN?
                     </legend>
                     {finders.map((f) => (
                       <label key={f.id} className="flex gap-[10px] rounded-[6px] border border-line bg-panel p-[10px] text-[12px]">
@@ -92,11 +93,11 @@ async function Resolution({ searchParams }: PageProps<"/penyelesaian">) {
                       <input type="radio" name="finder" value="none" required className="mt-[2px] accent-fg" />
                       <span>
                         <span className="block font-bold">Tidak ada penemu dari REUNITE</span>
-                        <span className="block text-muted">Bounty {formatRupiah(bounty.amount_idr)} dikembalikan ke Anda.</span>
+                        <span className="block text-muted">Tanda kasih {formatRupiah(bounty.amount_idr)} dikembalikan ke Anda.</span>
                       </span>
                     </label>
                     <p className="text-[11px] text-faint">
-                      Hanya pengirim petunjuk yang masuk ke akun REUNITE yang bisa dipilih. Imbalan dibayarkan setelah penemu
+                      Hanya pengirim petunjuk yang masuk ke akun REUNITE yang bisa dipilih. Tanda kasih diserahkan setelah penemu
                       mengisi rekening dan admin memverifikasi.
                     </p>
                   </fieldset>
@@ -117,11 +118,11 @@ async function Resolution({ searchParams }: PageProps<"/penyelesaian">) {
             {(paid ?? []).length > 0 && (
               <p className="mt-[12px] rounded-[6px] border border-line bg-panel px-[12px] py-[10px] text-[12px] leading-[1.6]">
                 {archiveRefund > 0 ? (
-                  <>Dana yang dikembalikan: <strong className="text-fg">{formatRupiah(archiveRefund)}</strong> (bounty) ke metode pembayaran asal.</>
+                  <>Dana yang dikembalikan: <strong className="text-fg">{formatRupiah(archiveRefund)}</strong> (tanda kasih) ke metode pembayaran asal.</>
                 ) : (
                   <>Tidak ada dana yang dikembalikan.</>
                 )}{" "}
-                <span className="text-muted">Biaya posting dan komisi platform 10% ({formatRupiah(archiveKept)}) tidak dikembalikan.</span>
+                <span className="text-muted">Komisi platform ({formatRupiah(archiveKept)}) tidak dikembalikan.</span>
               </p>
             )}
             <CloseForm

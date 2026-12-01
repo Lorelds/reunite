@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/admin", label: "1. Antrean Moderasi" },
   { href: "/admin/anti-hoax", label: "2. Anti Hoax & Blacklist" },
-  { href: "/admin/pencairan", label: "3. Pencairan Imbalan" },
+  { href: "/admin/pencairan", label: "3. Pencairan Tanda Kasih" },
 ];
 
 export function AdminNav() {
