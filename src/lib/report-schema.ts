@@ -73,6 +73,8 @@ const measure = (min: number, max: number, message: string) =>
     .transform((v) => (v?.trim() ? Number(v) : null))
     .refine((v) => v === null || (Number.isInteger(v) && v >= min && v <= max), message);
 
+const city = z.enum(CITIES, { message: "Pilih kota dari daftar." });
+
 const consent = z.literal("on", { message: "Anda harus menyetujui pernyataan data dan izin publikasi." });
 
 const eventAt = z
@@ -105,7 +107,7 @@ export const MISSING_REPORT = z.object({
   gender: z.enum(["Laki-laki", "Perempuan"], { message: "Pilih jenis kelamin." }),
   nationality: text(60).default("Indonesia"),
   event_at: eventAt,
-  city: required("Kota", 60),
+  city,
   address: required("Alamat / patokan lokasi", 200),
   features: required("Ciri khusus", 500),
   height_cm: measure(30, 250, "Tinggi harus 30–250 cm."),
@@ -130,7 +132,7 @@ export const FOUND_REPORT = z.object({
   age_range: required("Perkiraan usia", 40),
   gender: z.enum(["Laki-laki", "Perempuan"], { message: "Pilih jenis kelamin." }),
   event_at: eventAt,
-  city: required("Kota", 60),
+  city,
   address: required("Lokasi ditemukan", 200),
   features: required("Ciri khusus", 500),
   clothing: optional(300),

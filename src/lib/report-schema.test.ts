@@ -101,3 +101,10 @@ describe("FOUND_REPORT", () => {
     expect(r.ktp).toBeUndefined();
   });
 });
+
+describe("report city", () => {
+  it("must be one of the listed cities", () => {
+    expect(FOUND_REPORT.shape.city.safeParse("Bogor").success).toBe(true);
+    expect(FOUND_REPORT.shape.city.safeParse("Atlantis").success).toBe(false);
+  });
+});
