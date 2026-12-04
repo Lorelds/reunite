@@ -33,7 +33,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const paid = sp.bayar === "berhasil" || sp.transaction_status === "settlement" || sp.transaction_status === "capture";
   const awaiting = sp.transaction_status === "pending";
   const sent = sp.terkirim === "1";
-  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim tanda kasih; dana diserahkan setelah diverifikasi admin." : null;
+  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Belum ada notifikasi otomatis, jadi kabari penemu untuk masuk dan membuka Laporan Saya; dana diserahkan setelah diverifikasi admin." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
     .from("reports")
