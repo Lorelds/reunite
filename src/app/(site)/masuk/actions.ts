@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { DOMICILE, domicileOf } from "@/lib/domicile";
+import { safeNext } from "@/lib/safe-next";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 
 export type AuthMode = "login" | "register";
@@ -11,11 +12,6 @@ export type LoginState = { step: "email" | "code"; mode: AuthMode; email?: strin
 const EMAIL = z.string().trim().toLowerCase().email("Masukkan alamat email yang valid.");
 const NAME = z.string().trim().min(2, "Masukkan nama lengkap Anda.").max(80, "Nama terlalu panjang.");
 const CODE = z.string().regex(/^\d{6}$/, "Kode harus 6 digit angka.");
-
-function safeNext(value: FormDataEntryValue | null) {
-  const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/laporan-saya";
-}
 
 export async function loginAction(prev: LoginState, form: FormData): Promise<LoginState> {
   const supabase = await supabaseServer();
