@@ -86,7 +86,7 @@ async function MissingCase({ report }: { report: Report }) {
             <Facts
               items={[
                 ["Jenis kelamin", report.gender],
-                ["Tinggi / berat", report.height_weight],
+                ["Tinggi / berat", [report.height_cm && `${report.height_cm} cm`, report.weight_kg && `${report.weight_kg} kg`].filter(Boolean).join(" · ") || null],
                 ["Warna rambut", report.hair],
                 ["Pakaian terakhir", report.clothing],
                 ["Ciri khusus", report.features],

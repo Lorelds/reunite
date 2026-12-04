@@ -74,7 +74,7 @@ export async function submitReport(kind: "missing" | "found", _prev: SubmitState
     };
     const row: Record<string, unknown> =
       "age" in d
-        ? { ...common, full_name: d.full_name, age: d.age, nationality: d.nationality, height_weight: d.height_weight, hair: d.hair, chronology: d.chronology, face_blur: false }
+        ? { ...common, full_name: d.full_name, age: d.age, nationality: d.nationality, height_cm: d.height_cm, weight_kg: d.weight_kg, hair: d.hair, chronology: d.chronology, face_blur: false }
         : { ...common, full_name: d.full_name, age_range: d.age_range, condition: d.condition, shelter_name: d.shelter_name, shelter_address: d.shelter_address, face_blur: d.face_blur };
 
     const { data, error } = await db.from("reports").insert(row).select("id").single();
