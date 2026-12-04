@@ -171,7 +171,7 @@ function FoundCase({ report }: { report: Report }) {
           <StatusBadge kind="found" />
           <h2 className="mt-[16px] font-display text-[30px] tracking-[-0.02em]">{report.full_name ?? "Identitas belum diketahui"}</h2>
           <p className="mt-[6px] text-[13px] text-muted">
-            {unknown ? `Perkiraan ${report.gender?.toLowerCase() ?? ""}, ${report.age_range ?? "usia tidak diketahui"}` : `${report.age ?? report.age_range} tahun`}
+            {unknown ? `Perkiraan ${report.gender?.toLowerCase() ?? ""}, ${report.age_range ?? "usia tidak diketahui"}` : report.age !== null ? `${report.age} tahun` : report.age_range}
           </p>
 
           <section className="mt-[18px] overflow-hidden rounded-card border border-line bg-panel [&>dl>div:nth-child(-n+2)]:border-t-0">
