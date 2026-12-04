@@ -43,9 +43,14 @@ export async function resolveCase(reportId: string, _prev: CloseState, form: For
   try {
     if (bounty && finder) {
       // The bounty stays held until an admin pays the claim out.
-      const { error } = await db.from("reward_claims").insert({ report_id: own.report.id, amount_idr: bounty.amount_idr, ...finder });
+      // Upsert: if closing failed halfway last time, the claim is already there.
+      const { error } = await db
+        .from("reward_claims")
+        .upsert({ report_id: own.report.id, amount_idr: bounty.amount_idr, ...finder }, { onConflict: "report_id" });
       if (error) throw error;
     } else {
+      // A claim left by a failed earlier attempt must not outlive the refund.
+      await db.from("reward_claims").delete().eq("report_id", own.report.id).eq("status", "awaiting_details");
       await refundReport(own.report.id, "bounty_only", "Kasus selesai tanpa penemu yang diberi imbalan");
     }
     await closeReport(own.report, "resolved");
