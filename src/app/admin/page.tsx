@@ -106,6 +106,8 @@ async function Queue() {
   );
 }
 
+export const instant = false;
+
 export default function AdminQueuePage() {
   return (
     <div>

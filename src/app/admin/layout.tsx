@@ -37,6 +37,9 @@ async function AdminGate({ children }: { children: ReactNode }) {
   );
 }
 
+// Non-admins get a 404 from the gate, so there is no instant shell to validate here.
+export const instant = false;
+
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <Suspense fallback={null}>
