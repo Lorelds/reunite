@@ -23,11 +23,18 @@ export function verifySignature(body: string, signature: string | null) {
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
+export async function expirePendingPayments(reportId: string) {
+  const { error } = await supabaseService().from("payments").update({ status: "expired" }).eq("report_id", reportId).eq("status", "pending");
+  if (error) throw error;
+}
+
 // A payment exists only for a gift of thanks (tanda kasih); filing a report is free.
 export async function createPayment(opts: { reportId: string; payerId: string; bountyIdr: number }) {
   if (opts.bountyIdr <= 0) throw new RangeError("A payment needs a gift of thanks above zero");
   const fees = computeFees({ bountyIdr: opts.bountyIdr });
   const db = supabaseService();
+  // Only the newest checkout may buy the gift.
+  await expirePendingPayments(opts.reportId);
   const { data, error } = await db
     .from("payments")
     .insert({
@@ -87,25 +94,40 @@ async function createSnapTransaction(orderId: string, grossIdr: number, lines: P
 // Applied once per payment, from the signed notification only.
 export async function applyNotification(n: Notification) {
   const db = supabaseService();
+  // A gateway can still collect on a checkout we have since expired, so "paid" is
+  // accepted from "expired" too; the money is then sent straight back below.
   const { data: payment, error } = await db
     .from("payments")
     .update({ status: n.status, paid_at: n.status === "paid" ? new Date().toISOString() : null })
     .eq("id", n.paymentId)
-    .eq("status", "pending")
-    .select("id, report_id, bounty_idr")
+    .in("status", n.status === "paid" ? ["pending", "expired"] : ["pending"])
+    .select("id, report_id, provider, bounty_idr, total_idr")
     .maybeSingle();
   if (error) throw error;
   if (!payment || n.status !== "paid") return payment;
 
+  const { data: bounty, error: bErr } = await db
+    .from("bounties")
+    .update({ status: "active", activated_at: new Date().toISOString() })
+    .eq("report_id", payment.report_id)
+    .eq("payment_id", payment.id)
+    .eq("status", "pending")
+    .select("report_id")
+    .maybeSingle();
+  if (bErr) throw bErr;
+  if (!bounty) {
+    // Replaced, skipped or closed in the meantime: nothing was bought.
+    const manual = await providerRefund(payment, payment.total_idr);
+    const reason = "Pembayaran untuk tagihan yang sudah tidak berlaku";
+    await db
+      .from("payments")
+      .update({ status: "refunded", refund_idr: payment.total_idr, refunded_at: new Date().toISOString(), refund_reason: manual ? `${reason} (${manual})` : reason })
+      .eq("id", payment.id);
+    return payment;
+  }
+
   // A report filed with a gift of thanks waits for it to be paid before moderation.
   await db.from("reports").update({ status: "pending_review" }).eq("id", payment.report_id).eq("status", "awaiting_payment");
-  if (payment.bounty_idr > 0) {
-    await db
-      .from("bounties")
-      .update({ status: "active", activated_at: new Date().toISOString() })
-      .eq("report_id", payment.report_id)
-      .eq("payment_id", payment.id);
-  }
   return payment;
 }
 
@@ -154,7 +176,7 @@ export async function refundReport(reportId: string, policy: RefundPolicy, reaso
     total += amount;
   }
   // Unpaid checkouts for this report can no longer be completed.
-  await db.from("payments").update({ status: "expired" }).eq("report_id", reportId).eq("status", "pending");
+  await expirePendingPayments(reportId);
   await db.from("bounties").update({ status: "refunded" }).eq("report_id", reportId).in("status", ["active", "pending"]);
   return total;
 }

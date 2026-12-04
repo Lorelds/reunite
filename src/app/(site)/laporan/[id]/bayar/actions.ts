@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PRICING } from "@/config/pricing";
 import { getOwnReport } from "@/lib/own-report";
-import { createPayment } from "@/lib/payments";
+import { createPayment, expirePendingPayments } from "@/lib/payments";
 import { supabaseService } from "@/lib/supabase/server";
 
 const INPUT = z.object({
@@ -44,6 +44,7 @@ export async function skipGift(reportId: string) {
   const own = await getOwnReport(reportId);
   if (!own || own.report.status !== "awaiting_payment") redirect("/laporan-saya");
   const db = supabaseService();
+  await expirePendingPayments(own.report.id);
   await db.from("bounties").delete().eq("report_id", own.report.id).eq("status", "pending");
   await db.from("reports").update({ status: "pending_review" }).eq("id", own.report.id).eq("status", "awaiting_payment");
   redirect("/laporan-saya?terkirim=1");

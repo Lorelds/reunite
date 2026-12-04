@@ -52,7 +52,7 @@ export function midtransOutcome(n: Pick<MidtransNotification, "transaction_statu
 export function snapItems(p: { bounty_idr: number; commission_idr: number; post_fee_idr: number }) {
   const items = [
     { id: "post-fee", name: "Biaya posting laporan", price: p.post_fee_idr, quantity: 1 },
-    { id: "bounty", name: "Dana bounty (ditahan)", price: p.bounty_idr, quantity: 1 },
+    { id: "bounty", name: "Tanda kasih (ditahan)", price: p.bounty_idr, quantity: 1 },
     { id: "commission", name: "Komisi platform 10%", price: p.commission_idr, quantity: 1 },
   ];
   return items.filter((i) => i.price > 0);
