@@ -37,7 +37,7 @@ export function BlurredPhoto({ src, alt, reportId }: { src: string | null; alt: 
             <p className="mt-[10px] text-[15px] font-bold">Privacy blur aktif</p>
             <p className="mt-[4px] text-[12px] text-muted">Wajah disamarkan untuk keamanan.</p>
             <button type="button" onClick={() => setBlurred(false)} disabled={pending || missing} className="btn btn-ghost mt-[14px] min-h-[36px] text-fg">
-              {pending ? "Membuka…" : missing ? "Foto asli belum tersedia" : "Lihat foto dengan izin"}
+              {pending ? "Membuka…" : missing ? "Foto asli belum tersedia" : "Lihat foto asli"}
             </button>
           </div>
         </div>

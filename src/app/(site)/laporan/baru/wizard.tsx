@@ -300,8 +300,9 @@ export function Consent() {
       <input type="checkbox" name="consent" required className="mt-[3px] accent-fg" />
       <span>
         Saya menyatakan data ini benar dan saya berhak melaporkannya. Saya mengizinkan REUNITE menampilkan foto dan
-        informasi kasus secara publik setelah diverifikasi, dan meminta laporan diarsipkan setelah orang tersebut
-        ditemukan. Nomor kontak dan dokumen identitas tidak pernah ditampilkan ke publik (UU PDP No. 27/2022).
+        informasi kasus secara publik setelah diverifikasi, termasuk nama saya dan hubungan saya, dan meminta laporan
+        diarsipkan setelah orang tersebut ditemukan. Nomor kontak dan dokumen identitas tidak pernah ditampilkan ke
+        publik (UU PDP No. 27/2022).
       </span>
     </label>
   );

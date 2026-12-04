@@ -24,7 +24,7 @@ export function FoundForm() {
               <label className="mt-[14px] flex items-center justify-between gap-[12px] rounded-card border border-line bg-panel p-[14px]">
                 <span>
                   <span className="block text-[13px] font-bold">Blur wajah untuk privasi</span>
-                  <span className="block text-[11px] text-muted">Hanya versi buram yang disimpan publik. Foto asli disimpan privat dan dibuka per permintaan.</span>
+                  <span className="block text-[11px] text-muted">Halaman kasus menampilkan versi buram. Siapa pun tetap bisa membuka foto asli lewat tombol di halaman itu.</span>
                 </span>
                 <input type="checkbox" name="face_blur" defaultChecked className="size-[18px] accent-fg" />
               </label>
