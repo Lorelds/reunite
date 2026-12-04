@@ -25,8 +25,10 @@ function Facts({ items }: { items: [string, string | null][] }) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/kasus/[kode]">) {
-  const report = await getPublicReport((await params).kode);
-  return { title: report ? `${report.full_name ?? "Orang ditemukan"} · ${report.case_code} — REUNITE` : "Kasus tidak ditemukan" };
+  const { kode } = await params;
+  const report = await getPublicReport(kode);
+  if (report) return { title: `${report.full_name ?? "Orang ditemukan"} · ${report.case_code} — REUNITE` };
+  return { title: (await getClosedCase(kode)) ? "Kasus sudah ditutup — REUNITE" : "Kasus tidak ditemukan — REUNITE" };
 }
 
 export default function CasePage({ params }: PageProps<"/kasus/[kode]">) {
