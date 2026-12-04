@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/config/env";
-import { computeFees, refundAmount, type RefundPolicy } from "@/lib/fees";
+import { computeFees, MANUAL_REFUND_NOTE, refundAmount, type RefundPolicy } from "@/lib/fees";
 import { basicAuth, midtransBase, snapItems } from "@/lib/midtrans";
 import { supabaseService } from "@/lib/supabase/server";
 
@@ -148,7 +148,7 @@ async function providerRefund(payment: { id: string; provider: string }, amountI
   if (res.ok && String(body.status_code ?? "").startsWith("2")) return null;
   // Bank transfer (VA) payments cannot be refunded through the API; finance pays them back by hand.
   console.error("Midtrans refund needs manual handling", payment.id, body);
-  return "perlu diproses manual di dashboard Midtrans";
+  return MANUAL_REFUND_NOTE;
 }
 
 // Refunds every paid payment of a report under one policy and releases the bounty.

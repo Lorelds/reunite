@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeFees, formatRupiah, refundAmount } from "@/lib/fees";
+import { computeFees, formatRupiah, MANUAL_REFUND_NOTE, refundAmount, refundSummary } from "@/lib/fees";
 
 describe("computeFees", () => {
   it("charges nothing when no gift of thanks is offered", () => {
@@ -36,5 +36,17 @@ describe("refundAmount", () => {
   it("returns only the bounty when a case closes without a finder", () => {
     expect(refundAmount(paid, "bounty_only")).toBe(5_000_000);
     expect(refundAmount({ ...paid, bounty_idr: 0, commission_idr: 0 }, "bounty_only")).toBe(0);
+  });
+});
+
+describe("refundSummary", () => {
+  it("keeps money the gateway could not return apart from money that went back", () => {
+    expect(
+      refundSummary([
+        { status: "refunded", refund_idr: 100, refund_reason: "Laporan ditolak" },
+        { status: "refunded", refund_idr: 200, refund_reason: `Laporan ditolak (${MANUAL_REFUND_NOTE})` },
+        { status: "paid", refund_idr: 0, refund_reason: null },
+      ]),
+    ).toEqual({ sent: 100, manual: 200 });
   });
 });

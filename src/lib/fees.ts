@@ -47,3 +47,18 @@ export function refundAmount(
   const postFee = policy === "full" ? paid.post_fee_idr : 0;
   return paid.bounty_idr + commission + postFee;
 }
+
+// Written into refund_reason when the gateway cannot send the money back itself.
+export const MANUAL_REFUND_NOTE = "perlu diproses manual di dashboard Midtrans";
+
+// Refunded money, split into what has gone back and what someone still has to transfer.
+export function refundSummary(payments: { status: string; refund_idr: number; refund_reason: string | null }[]) {
+  let sent = 0;
+  let manual = 0;
+  for (const p of payments) {
+    if (p.status !== "refunded") continue;
+    if (p.refund_reason?.includes(MANUAL_REFUND_NOTE)) manual += p.refund_idr;
+    else sent += p.refund_idr;
+  }
+  return { sent, manual };
+}
