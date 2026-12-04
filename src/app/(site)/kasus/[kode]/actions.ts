@@ -14,8 +14,11 @@ export type HoaxState = { ok: boolean; message: string } | null;
 export async function flagHoax(_prev: HoaxState, form: FormData): Promise<HoaxState> {
   const parsed = HOAX.safeParse({ reportId: form.get("reportId"), reason: form.get("reason") });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const db = supabaseService();
+  const { data: report } = await db.from("reports").select("id").eq("id", parsed.data.reportId).eq("status", "published").maybeSingle();
+  if (!report) return { ok: false, message: "Kasus tidak ditemukan." };
   const user = await currentUser();
-  const { error } = await supabaseService()
+  const { error } = await db
     .from("hoax_flags")
     .insert({ report_id: parsed.data.reportId, reason: parsed.data.reason, flagged_by: user?.id ?? null });
   if (error) return { ok: false, message: "Laporan gagal dikirim. Coba lagi." };
