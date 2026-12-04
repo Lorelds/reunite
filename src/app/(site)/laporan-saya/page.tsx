@@ -79,7 +79,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
       )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line desk:grid-cols-3">
         {[["Laporan aktif", String(active)], ["Petunjuk masuk", String(tips)], ["Tanda kasih aktif", formatRupiah(escrow)]].map(([k, v]) => (
-          <div key={k} className="bg-panel p-[16px]">
+          <div key={k} className="bg-panel p-[16px] last:col-span-2 desk:last:col-span-1">
             <dt className="text-[11px] text-muted">{k}</dt>
             <dd className="mt-[6px] font-display text-[24px]">{v}</dd>
           </div>
