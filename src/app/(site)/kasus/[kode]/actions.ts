@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { PRIVATE_PHOTO_BUCKET } from "@/lib/case-closing";
+import { flagAlreadyWaiting } from "@/lib/rate-limit";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 
 const HOAX = z.object({
@@ -18,11 +19,14 @@ export async function flagHoax(_prev: HoaxState, form: FormData): Promise<HoaxSt
   const { data: report } = await db.from("reports").select("id").eq("id", parsed.data.reportId).eq("status", "published").maybeSingle();
   if (!report) return { ok: false, message: "Kasus tidak ditemukan." };
   const user = await currentUser();
+  // Same answer either way, so a spammer learns nothing from it.
+  const thanks = { ok: true, message: "Terima kasih. Moderator akan meninjau laporan ini." };
+  if (await flagAlreadyWaiting(parsed.data.reportId, user?.id ?? null)) return thanks;
   const { error } = await db
     .from("hoax_flags")
     .insert({ report_id: parsed.data.reportId, reason: parsed.data.reason, flagged_by: user?.id ?? null });
   if (error) return { ok: false, message: "Laporan gagal dikirim. Coba lagi." };
-  return { ok: true, message: "Terima kasih. Moderator akan meninjau laporan ini." };
+  return thanks;
 }
 
 // R-24: the original of a blurred found-person photo, for a visitor who asks to see it.

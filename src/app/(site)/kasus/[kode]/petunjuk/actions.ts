@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { BLOCKED_MESSAGE, isBlocked } from "@/lib/blocklist";
+import { tooManyTips } from "@/lib/rate-limit";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 
 const SIGHTING = z.object({
@@ -33,6 +34,7 @@ export async function sendSighting(_prev: SightingState, form: FormData): Promis
   const phone = contact && /^\+?[\d\s-]{9,18}$/.test(contact) ? contact : null;
   if (await isBlocked({ userId: user?.id, phone })) return { ok: false, message: BLOCKED_MESSAGE };
   const { reportId, ...rest } = parsed.data;
+  if (await tooManyTips(reportId, user?.id ?? null)) return { ok: false, message: "Terlalu banyak petunjuk dalam satu jam. Coba lagi nanti." };
   const { error } = await db.from("sightings").insert({ ...rest, report_id: reportId, sender_id: user?.id ?? null });
   if (error) return { ok: false, message: "Petunjuk gagal dikirim. Coba lagi." };
   return { ok: true, message: "Terima kasih. Petunjuk Anda sudah diteruskan ke pelapor." };
