@@ -35,7 +35,7 @@ export async function resolveCase(reportId: string, _prev: CloseState, form: For
         .not("sender_id", "is", null)
         .maybeSingle();
       if (!s) return { error: "Penemu yang dipilih tidak valid." };
-      if (s.sender_id === own.user.id) return { error: "Imbalan tidak bisa diberikan kepada pelapor sendiri." };
+      if (s.sender_id === own.user.id) return { error: "Tanda kasih tidak bisa diberikan kepada pelapor sendiri." };
       finder = { sighting_id: s.id, finder_id: s.sender_id };
     }
   }
