@@ -17,7 +17,7 @@ The QA owner still has to confirm these by hand, ideally on a real phone. Admin 
 | 18-6 | R-18 | Send "expire" | Payment failed | Pass | Not run on preview |
 | 18-7 | R-18 | Return from the checkout while unpaid | "Menunggu pembayaran" banner | Pass | Not run on preview |
 | 18-8 | R-18 | Reject a report whose refund the gateway cannot do | Reporter told it needs a manual transfer | Pass (failed before commit 5f5a959) | Not run on preview |
-| 18-9 | R-18 | Pay a real sandbox transaction on Midtrans | Notification arrives, report queued | **Not run: needs sandbox key and a public URL** | **Partly**: sandbox BCA VA payment on RN-24113 settled at Midtrans; Midtrans's own notification not yet received (preview is behind Vercel login, no notification URL set); replaying its status payload was refused, see note |
+| 18-9 | R-18 | Pay a real sandbox transaction on Midtrans | Notification arrives, report queued | **Not run: needs sandbox key and a public URL** | Pass: order a45533c3 (BCA VA, Rp110.000) settled; Midtrans's own notification was accepted, payment paid, gift active, RN-24113 queued for review |
 | 19-1 | R-19 | Family marks a published case resolved | Status resolved | Pass | Not run on preview |
 | 19-2 | R-19 | Family withdraws a published case | Status archived | Pass | Not run on preview |
 | 19-3 | R-19 | After 19-1 and 19-2, query the public API | Person not returned | Pass | Pass (anon API returns no closed or unpublished case) |
@@ -61,5 +61,5 @@ The QA owner still has to confirm these by hand, ideally on a real phone. Admin 
 - R-20: nothing notifies the finder. The family has to tell them.
 - R-18: no admin screen lists refunds that must be transferred by hand.
 - R-28 (Figma screens) and R-30 (UAT bookings) have nothing to test here.
-- R-18 (7 Dec): the signature in Midtrans's Get Status response for RN-24113 does not match SHA512(order_id + status_code + gross_amount + server key) with our key, so the webhook refused it. Whether real Midtrans notifications pass our check is still unproven. It needs a notification URL Midtrans can reach (the preview is behind Vercel login), then one more sandbox payment.
+- R-18 (7 Dec): accounts with named server keys sign notifications with a separate "signature secret key", not the server key. The webhook now uses `MIDTRANS_SIGNATURE_KEY` when set (commit 684339e); with it, a real Midtrans notification passed. Production needs that variable too.
 - R-18: the commission is still added on top of the gift (Rp100.000 gift + Rp10.000 = Rp110.000 charged). The decision on 5 Dec was that it comes out of the gift.
