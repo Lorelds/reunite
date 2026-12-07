@@ -14,6 +14,9 @@ const serverSchema = publicSchema
     PAYMENT_WEBHOOK_SECRET: z.string().min(16),
     // Midtrans dashboard > Settings > Access Keys. Sandbox keys start with "SB-Mid-server-".
     MIDTRANS_SERVER_KEY: z.string().min(10).optional(),
+    // Accounts with named server keys sign notifications with a separate "signature secret key"
+    // (Settings > Access Keys). Older accounts sign with the server key, so it is the fallback.
+    MIDTRANS_SIGNATURE_KEY: z.string().min(10).optional(),
     MIDTRANS_IS_PRODUCTION: z
       .enum(["true", "false"])
       .default("false")
