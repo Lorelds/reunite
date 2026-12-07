@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useRef, useState, type ReactNode } from "react";
-import { MAX_PDF_BYTES, setInputFiles, shrinkImage } from "@/lib/image-client";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { blurredCopy, setInputFiles, shrinkImage } from "@/lib/image-client";
+import { KTP_TYPES, PHOTO_TYPES, fileProblem } from "@/lib/report-schema";
 import type { SubmitState } from "./actions";
 
 export type Step = { title: string; label: string; hint: string; fields: string[]; body: ReactNode };
@@ -44,8 +45,30 @@ export function Wizard({
 
   const shown = state?.fields && firstErrorStep >= 0 && firstErrorStep !== current && !pending ? firstErrorStep : current;
 
+  // Passing the action through the form's action prop makes React 19 reset every field
+  // once the action returns, so a single server-side error wiped the whole report,
+  // photos included, and the emptied required photo on a hidden step then blocked the
+  // next submit silently. Submitting by hand keeps what was typed and picked.
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const invalid = steps.findIndex((_, i) => !stepComplete(i));
+    if (invalid >= 0) {
+      setCurrent(invalid);
+      setTimeout(() => stepValid(invalid), 50);
+      return;
+    }
+    const data = new FormData(e.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
+  function stepComplete(i: number) {
+    const section = formRef.current?.querySelector<HTMLElement>(`[data-step="${i}"]`);
+    const inputs = section?.querySelectorAll<HTMLInputElement>("input, select, textarea") ?? [];
+    return [...inputs].every((el) => el.checkValidity());
+  }
+
   return (
-    <form ref={formRef} action={formAction} noValidate={false} className="scroll-mt-[90px]">
+    <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-[90px]">
       <ol className="grid grid-cols-5 gap-px overflow-hidden rounded-card border border-line bg-line" style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}>
         {steps.map((s, i) => (
           <li key={s.label} className="bg-panel">
@@ -129,24 +152,79 @@ export function Field({ label, name, required, children, wide }: { label: string
   );
 }
 
-export function PhotoInput({ name, label, hint, accept }: { name: string; label: string; hint: string; accept: string }) {
+// "Now" in Indonesian western time, in the format a datetime-local input uses.
+function jakartaNow() {
+  const parts = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  return parts.replace(" ", "T");
+}
+
+const FUTURE_MESSAGE = "Waktu tidak boleh di masa depan.";
+
+// A disappearance cannot be scheduled: the picker stops at now and a typed future time
+// is flagged at once, before the step can be left. The server checks it again.
+export function PastDateTimeInput({ id }: { id: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (ref.current) ref.current.max = jakartaNow();
+  }, []);
+
+  function check(input: HTMLInputElement) {
+    input.max = jakartaNow();
+    const future = input.value !== "" && input.value > input.max;
+    input.setCustomValidity(future ? FUTURE_MESSAGE : "");
+    setError(future ? FUTURE_MESSAGE : null);
+  }
+
+  return (
+    <>
+      <input ref={ref} id={id} name={id} type="datetime-local" required aria-invalid={!!error} className="field" onChange={(e) => check(e.currentTarget)} onBlur={(e) => check(e.currentTarget)} />
+      {error && <span role="alert" className="text-[12px] text-wanted">{error}</span>}
+    </>
+  );
+}
+
+// With blurredName set, a pixelated copy is sent too, for photos shown blurred in public (R-24).
+export function PhotoInput({ name, label, hint, accept, blurredName }: { name: string; label: string; hint: string; accept: string; blurredName?: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const blurredRef = useRef<HTMLInputElement>(null);
+
+  function reject(input: HTMLInputElement, message: string) {
+    input.value = "";
+    if (blurredRef.current) blurredRef.current.value = "";
+    setFileName(null);
+    setPreview(null);
+    setError(message);
+  }
 
   async function pick(input: HTMLInputElement) {
     const original = input.files?.[0];
-    setFileName(original?.name ?? null);
-    setPreview(original && original.type.startsWith("image/") ? URL.createObjectURL(original) : null);
-    if (!original || !original.type.startsWith("image/")) return;
+    setError(null);
+    if (blurredRef.current) blurredRef.current.value = "";
+    if (!original) {
+      setFileName(null);
+      setPreview(null);
+      return;
+    }
+    if (!PHOTO_TYPES.includes(original.type)) return reject(input, fileProblem(original, PHOTO_TYPES, "Foto")!);
+    setFileName(original.name);
+    setPreview(URL.createObjectURL(original));
     setBusy(true);
     try {
       setInputFiles(input, [await shrinkImage(original)]);
+      if (blurredRef.current) setInputFiles(blurredRef.current, [await blurredCopy(original)]);
     } catch {
-      // Unreadable in this browser: send the original and let the server check it.
+      // Unreadable in this browser: the original goes as it is, if it is within the limit.
     } finally {
       setBusy(false);
     }
+    const sent = input.files?.[0];
+    const tooBig = sent && fileProblem(sent, PHOTO_TYPES, "Foto");
+    if (tooBig) reject(input, tooBig);
   }
   return (
     <label className="flex cursor-pointer flex-col gap-[16px] rounded-card border border-dashed border-line-strong p-[14px] hover:border-muted sm:flex-row sm:items-center">
@@ -164,6 +242,8 @@ export function PhotoInput({ name, label, hint, accept }: { name: string; label:
         <span className="mt-[4px] block text-[11px] text-faint">{busy ? "Mengecilkan foto…" : hint}</span>
       </span>
       <input type="file" name={name} accept={accept} required className="sr-only" onChange={(e) => pick(e.currentTarget)} />
+      {blurredName && <input ref={blurredRef} type="file" name={blurredName} hidden tabIndex={-1} aria-hidden />}
+      {error && <span role="alert" className="block text-[12px] text-wanted sm:basis-full">{error}</span>}
     </label>
   );
 }
@@ -177,18 +257,18 @@ export function DocInput({ name, required }: { name: string; required?: boolean 
     setError(null);
     setFileName(f?.name ?? null);
     if (!f) return;
-    if (f.type === "application/pdf") {
-      if (f.size > MAX_PDF_BYTES) {
-        input.value = "";
-        setFileName(null);
-        setError("PDF maksimal 3 MB. Foto KTP (JPG/PNG) boleh lebih besar karena dikecilkan otomatis.");
+    if (f.type !== "application/pdf" && KTP_TYPES.includes(f.type)) {
+      try {
+        setInputFiles(input, [await shrinkImage(f)]);
+      } catch {
+        // Unreadable in this browser: the original goes as it is, if it is within the limit.
       }
-      return;
     }
-    try {
-      setInputFiles(input, [await shrinkImage(f)]);
-    } catch {
-      // Send the original; the server validates it.
+    const problem = fileProblem(input.files?.[0] ?? f, KTP_TYPES, "KTP");
+    if (problem) {
+      input.value = "";
+      setFileName(null);
+      setError(problem);
     }
   }
 
@@ -220,8 +300,9 @@ export function Consent() {
       <input type="checkbox" name="consent" required className="mt-[3px] accent-fg" />
       <span>
         Saya menyatakan data ini benar dan saya berhak melaporkannya. Saya mengizinkan REUNITE menampilkan foto dan
-        informasi kasus secara publik setelah diverifikasi, dan meminta laporan diarsipkan setelah orang tersebut
-        ditemukan. Nomor kontak dan dokumen identitas tidak pernah ditampilkan ke publik (UU PDP No. 27/2022).
+        informasi kasus secara publik setelah diverifikasi, termasuk nama saya dan hubungan saya, dan meminta laporan
+        diarsipkan setelah orang tersebut ditemukan. Nomor kontak dan dokumen identitas tidak pernah ditampilkan ke
+        publik (UU PDP No. 27/2022).
       </span>
     </label>
   );

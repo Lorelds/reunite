@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/submit-button";
+import { CITIES } from "@/lib/report-schema";
 import { loginAction, type AuthMode, type LoginState } from "./actions";
 
 const RESEND_SECONDS = 60;
@@ -20,7 +21,7 @@ export function LoginForm({ next, initialMode = "login" }: { next: string; initi
     <div>
       <h1 className="font-display text-[30px] tracking-[-0.02em]">{mode === "login" ? "Masuk ke akun Anda" : "Buat akun REUNITE"}</h1>
       <p className="mb-[28px] mt-[8px] text-[13px] text-muted">
-        {mode === "login" ? "Kelola laporan, petunjuk, dan status verifikasi dalam satu tempat." : "Daftar untuk membuat laporan, menambah bounty, dan menerima petunjuk."}
+        {mode === "login" ? "Kelola laporan, petunjuk, dan status verifikasi dalam satu tempat." : "Daftar untuk membuat laporan, menerima petunjuk, dan melihat kasus di sekitar Anda."}
       </p>
       <div role="tablist" aria-label="Pilih akses" className="grid grid-cols-2 border-b border-line">
         {(["login", "register"] as const).map((m) => (
@@ -97,6 +98,16 @@ function AuthFlow({ mode, next, onSwitch, onRestart }: { mode: AuthMode; next: s
               <input name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={state.name} placeholder="Sesuai KTP" className="field" />
             </label>
           )}
+          {register && (
+            <label className="grid gap-[8px]">
+              <span className="eyebrow text-[10px]">Kota domisili</span>
+              <select name="domicile" required defaultValue={state.domicile ?? ""} className="field">
+                <option value="" disabled>Pilih kota</option>
+                {CITIES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+              <span className="text-[11px] text-faint">Kami tampilkan kasus orang hilang di sekitar Anda lebih dulu.</span>
+            </label>
+          )}
           <label className="grid gap-[8px]">
             <span className="eyebrow text-[10px]">Email</span>
             <input name="email" type="email" required autoComplete="email" defaultValue={state.email} placeholder="nama@email.com" className="field" autoFocus={!register} />
@@ -117,6 +128,7 @@ function AuthFlow({ mode, next, onSwitch, onRestart }: { mode: AuthMode; next: s
         <>
           <input type="hidden" name="email" value={state.email} />
           {register && state.name && <input type="hidden" name="name" value={state.name} />}
+          {register && state.domicile && <input type="hidden" name="domicile" value={state.domicile} />}
           <div className="flex items-center justify-between gap-[12px] rounded-card border border-line bg-panel px-[14px] py-[12px]">
             <div className="min-w-0">
               <p className="text-[11px] text-muted">Kode dikirim ke</p>

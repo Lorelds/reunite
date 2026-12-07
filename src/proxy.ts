@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the Supabase session cookie on each request and sends signed-out visitors
 // away from pages that need an account.
-const PROTECTED = ["/laporan-saya", "/kotak-masuk", "/laporan/baru", "/bayar", "/admin"];
+const PROTECTED = ["/laporan-saya", "/kotak-masuk", "/laporan/baru", "/bayar", "/admin", "/penyelesaian", "/klaim-imbalan", "/lengkapi-domisili"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

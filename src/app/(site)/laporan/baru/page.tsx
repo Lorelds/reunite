@@ -12,7 +12,7 @@ const OPTIONS = [
     eyebrow: "Laporan Keluarga / Kerabat",
     title: "Laporkan Orang Hilang",
     body: "Buat laporan pencarian untuk anggota keluarga atau kerabat yang tidak diketahui keberadaannya.",
-    points: ["Unggah foto terbaru dan ciri fisik", "Tandai lokasi terakhir terlihat", "Opsional: aktifkan bounty escrow"],
+    points: ["Unggah foto terbaru dan ciri fisik", "Tandai lokasi terakhir terlihat", "Opsional: titipkan tanda kasih untuk penemu"],
     cta: "Laporkan Orang Hilang",
     primary: true,
   },
@@ -58,7 +58,7 @@ export default function ChooseReportPage() {
         ))}
       </div>
       <p className="mt-[14px] rounded-card border border-line p-[14px] text-[12px] text-muted">
-        <strong className="text-fg">Privasi &amp; keamanan terjaga.</strong> Identitas pelapor dan data sensitif disimpan privat serta tidak ditampilkan kepada publik.
+        <strong className="text-fg">Privasi &amp; keamanan terjaga.</strong> Dokumen identitas dan nomor kontak disimpan privat. Nama pelapor dan hubungannya bisa dilihat publik.
       </p>
     </div>
   );

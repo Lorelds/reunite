@@ -1,6 +1,6 @@
 import "server-only";
 import type { DirectoryFilters } from "@/lib/directory-filters";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseService } from "@/lib/supabase/server";
 
 export type ReportKind = "missing" | "found";
 export type ReportStatus = "awaiting_payment" | "pending_review" | "published" | "rejected" | "resolved" | "archived";
@@ -18,7 +18,8 @@ export type Report = {
   city: string;
   address: string;
   features: string;
-  height_weight: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
   hair: string | null;
   clothing: string | null;
   chronology: string | null;
@@ -32,12 +33,18 @@ export type Report = {
   created_at: string;
   published_at: string | null;
   reject_reason: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  // Only on rows loaded with the service role (never in PUBLIC_COLUMNS).
+  photo_private_path?: string | null;
+  resolved_at?: string | null;
+  archived_at?: string | null;
 };
 
 
 // Browsers may not read contact_phone or ktp_path (column grants, R-11), so name columns instead of "*".
 const PUBLIC_COLUMNS =
-  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_weight, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason";
+  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_cm, weight_kg, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason, lat, lng";
 
 const PUBLIC_STATUSES: ReportStatus[] = ["published"];
 
@@ -89,20 +96,28 @@ export async function directoryStats() {
 
 export async function getPublicReport(caseCode: string) {
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.from("reports").select(PUBLIC_COLUMNS).eq("case_code", caseCode).maybeSingle();
+  const { data, error } = await supabase.from("reports").select(PUBLIC_COLUMNS).eq("case_code", caseCode).in("status", PUBLIC_STATUSES).maybeSingle();
   if (error) throw error;
   return data as Report | null;
 }
 
-export async function getActiveBounty(reportId: string) {
-  const supabase = await supabaseServer();
-  const { data } = await supabase
-    .from("bounties")
-    .select("amount_idr, status")
-    .eq("report_id", reportId)
-    .eq("status", "active")
+// A closed case is not readable by visitors; this only tells them it was closed, with no personal data.
+export async function getClosedCase(caseCode: string) {
+  const { data } = await supabaseService()
+    .from("reports")
+    .select("case_code, status")
+    .eq("case_code", caseCode)
+    .in("status", ["resolved", "archived"])
     .maybeSingle();
-  return data as { amount_idr: number; status: string } | null;
+  return data as { case_code: string; status: "resolved" | "archived" } | null;
+}
+
+// Whether the reporter has paid a gift of thanks (tanda kasih). The amount is not
+// shown in public: REUNITE is a place to help, not to hunt for money.
+export async function offersGiftOfThanks(reportId: string) {
+  const supabase = await supabaseServer();
+  const { data } = await supabase.from("bounties").select("status").eq("report_id", reportId).eq("status", "active").maybeSingle();
+  return Boolean(data);
 }
 
 const DATE_FMT = new Intl.DateTimeFormat("id-ID", {

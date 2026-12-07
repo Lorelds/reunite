@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { NAV } from "@/config/nav";
 
 
@@ -24,7 +24,8 @@ export function NavLinks() {
   });
 }
 
-export function MobileMenu() {
+// account: the Login link or Keluar button, rendered on the server.
+export function MobileMenu({ account }: { account: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -46,9 +47,10 @@ export function MobileMenu() {
             </Link>
           ))}
           <div className="mt-[14px] grid grid-cols-2 gap-[10px]">
-            <Link href="/masuk" onClick={() => setOpen(false)} className="btn btn-ghost">
-              Login
-            </Link>
+            {/* Closing on click covers the Login link; a log out reloads the page. */}
+            <div className="grid [&_.btn]:w-full" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
+              {account}
+            </div>
             <Link href="/laporan/baru" onClick={() => setOpen(false)} className="btn btn-primary">
               + Buat Laporan
             </Link>

@@ -35,7 +35,19 @@ export function SiteHeader() {
             + Buat Laporan
           </Link>
         </nav>
-        <MobileMenu />
+        <MobileMenu
+          account={
+            <Suspense
+              fallback={
+                <Link href="/masuk" className="btn btn-ghost">
+                  Login
+                </Link>
+              }
+            >
+              <AuthButton />
+            </Suspense>
+          }
+        />
       </div>
     </header>
   );

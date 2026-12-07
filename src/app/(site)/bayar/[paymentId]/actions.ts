@@ -9,6 +9,8 @@ import { currentUser, supabaseService } from "@/lib/supabase/server";
 // Stands in for the gateway's hosted checkout: it sends the same signed
 // notification a real gateway would, through the public webhook.
 export async function simulate(paymentId: string, outcome: "paid" | "failed") {
+  // With a real gateway configured this action must not exist: anyone could "pay" for free.
+  if (serverEnv().PAYMENT_PROVIDER !== "SIMULATOR") redirect("/laporan-saya");
   if (!z.string().uuid().safeParse(paymentId).success) redirect("/laporan-saya");
   const user = await currentUser();
   if (!user) redirect("/masuk");
@@ -17,6 +19,7 @@ export async function simulate(paymentId: string, outcome: "paid" | "failed") {
     .select("id, report_id, status")
     .eq("id", paymentId)
     .eq("payer_id", user.id)
+    .eq("provider", "SIMULATOR")
     .maybeSingle();
   if (!payment) redirect("/laporan-saya");
 
