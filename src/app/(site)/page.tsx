@@ -4,12 +4,17 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { ProfileCard } from "@/components/profile-card";
 import { DIRECTORY_FILTERS, type DirectoryFilters } from "@/lib/directory-filters";
+import { ALL_CITIES, directoryCity, domicileOf } from "@/lib/domicile";
 import { directoryStats, listDirectory } from "@/lib/reports";
+import { currentUser } from "@/lib/supabase/server";
 
-function withParam(filters: DirectoryFilters, key: keyof DirectoryFilters, value: string) {
+// keepAllCities: the user has a domicile, so "all locations" must stay explicit
+// (kota=semua) or the next link would fall back to their own city.
+function withParam(filters: DirectoryFilters, key: keyof DirectoryFilters, value: string, keepAllCities = false) {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...filters, [key]: value })) {
-    if (v !== undefined && v !== "" && v !== "semua" && !(k === "urut" && v === "terbaru")) params.set(k, String(v));
+    if (k === "kota" && keepAllCities && !v) params.set("kota", ALL_CITIES);
+    else if (v !== undefined && v !== "" && v !== "semua" && !(k === "urut" && v === "terbaru")) params.set(k, String(v));
   }
   const qs = params.toString();
   return qs ? `/?${qs}` : "/";
@@ -24,8 +29,12 @@ export default function DirectoryPage({ searchParams }: PageProps<"/">) {
 }
 
 async function Directory({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  const filters = DIRECTORY_FILTERS.parse(await searchParams);
+  const raw = await searchParams;
+  const domicile = domicileOf(await currentUser());
+  const filters = { ...DIRECTORY_FILTERS.parse(raw), kota: directoryCity(raw.kota, domicile) };
+  const nearby = raw.kota === undefined && domicile !== null;
   const [reports, stats] = await Promise.all([listDirectory(filters), directoryStats()]);
+  const cityOptions = domicile && !stats.cities.includes(domicile) ? [...stats.cities, domicile].sort() : stats.cities;
 
   const statusOptions = [
     { value: "semua", label: "Semua laporan", count: stats.total },
@@ -61,9 +70,9 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
           <label className="flex min-h-[46px] items-center gap-[8px] bg-panel px-[12px]">
             <Image src="/figma/icon-pin.svg" alt="" width={13} height={14} />
             <span className="sr-only">Kota</span>
-            <select name="kota" defaultValue={filters.kota ?? ""} className="w-full bg-transparent text-[13px] text-muted focus:outline-none">
-              <option value="">Semua lokasi</option>
-              {stats.cities.map((c) => (
+            <select name="kota" defaultValue={filters.kota ?? ALL_CITIES} className="w-full bg-transparent text-[13px] text-muted focus:outline-none">
+              <option value={ALL_CITIES}>Semua lokasi</option>
+              {cityOptions.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -106,7 +115,7 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
               {statusOptions.map((o) => (
                 <Link
                   key={o.value}
-                  href={withParam(filters, "status", o.value)}
+                  href={withParam(filters, "status", o.value, domicile !== null)}
                   aria-current={filters.status === o.value ? "true" : undefined}
                   className="flex items-center justify-between py-[5px] text-[12px] text-fg"
                 >
@@ -142,6 +151,12 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/">["searc
           </aside>
 
           <section aria-label="Hasil pencarian">
+            {nearby && (
+              <p className="mb-[10px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] rounded-card border border-line bg-panel px-[14px] py-[10px] text-[12px]">
+                <span>Menampilkan kasus di sekitar domisili Anda: <strong>{domicile}</strong></span>
+                <Link href={withParam(filters, "kota", "", true)} className="text-muted underline underline-offset-2 hover:text-fg">Lihat semua lokasi</Link>
+              </p>
+            )}
             <p className="text-[12px] text-muted">
               Menampilkan <strong className="text-fg">{reports.length} dari {stats.total} laporan</strong>
             </p>

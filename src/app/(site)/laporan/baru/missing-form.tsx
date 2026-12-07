@@ -4,8 +4,9 @@ import { useState } from "react";
 import { PRICING } from "@/config/pricing";
 import { computeFees, formatRupiah } from "@/lib/fees";
 import { CITIES } from "@/lib/report-schema";
+import { PinPicker } from "@/components/pin-picker";
 import { submitReport } from "./actions";
-import { Consent, DocInput, Field, PhotoInput, Wizard } from "./wizard";
+import { Consent, DocInput, Field, PastDateTimeInput, PhotoInput, Wizard } from "./wizard";
 
 const grid = "grid gap-[16px] sm:grid-cols-2";
 
@@ -56,11 +57,11 @@ export function MissingForm() {
           label: "Lokasi",
           title: "Lokasi & Waktu Terakhir Terlihat",
           hint: "Tandai lokasi yang tepat untuk membantu proses pencarian.",
-          fields: ["event_at", "city", "address"],
+          fields: ["event_at", "city", "address", "lat"],
           body: (
             <div className={grid}>
               <Field label="Waktu terakhir terlihat" name="event_at" required>
-                <input id="event_at" name="event_at" type="datetime-local" required className="field" />
+                <PastDateTimeInput id="event_at" />
               </Field>
               <Field label="Kota" name="city" required>
                 <select id="city" name="city" required defaultValue="" className="field">
@@ -71,6 +72,7 @@ export function MissingForm() {
               <Field label="Alamat / patokan lokasi" name="address" required wide>
                 <input id="address" name="address" required maxLength={200} className="field" placeholder="Jl. Melati Raya, dekat halte utama" />
               </Field>
+              <PinPicker cityFieldId="city" />
             </div>
           ),
         },
@@ -78,14 +80,17 @@ export function MissingForm() {
           label: "Ciri Fisik",
           title: "Ciri Khusus & Pakaian Terakhir",
           hint: "Detail visual membantu masyarakat mengenali orang yang dicari.",
-          fields: ["features", "height_weight", "hair", "clothing", "chronology"],
+          fields: ["features", "height_cm", "weight_kg", "hair", "clothing", "chronology"],
           body: (
             <div className={grid}>
               <Field label="Ciri khusus" name="features" required wide>
                 <textarea id="features" name="features" required maxLength={500} className="field" placeholder="Tahi lalat di pipi kanan, tinggi sekitar 170 cm…" />
               </Field>
-              <Field label="Tinggi / berat" name="height_weight">
-                <input id="height_weight" name="height_weight" maxLength={60} className="field" placeholder="170 cm / ± 68 kg" />
+              <Field label="Tinggi (cm)" name="height_cm">
+                <input id="height_cm" name="height_cm" type="number" inputMode="numeric" min={30} max={250} step={1} className="field" placeholder="170" />
+              </Field>
+              <Field label="Berat (kg)" name="weight_kg">
+                <input id="weight_kg" name="weight_kg" type="number" inputMode="numeric" min={2} max={300} step={1} className="field" placeholder="68" />
               </Field>
               <Field label="Warna & model rambut" name="hair">
                 <input id="hair" name="hair" maxLength={60} className="field" placeholder="Hitam, pendek" />
@@ -101,7 +106,7 @@ export function MissingForm() {
         },
         {
           label: "Verifikasi",
-          title: "Kontak Darurat, Bounty & Verifikasi Pelapor",
+          title: "Kontak Darurat, Tanda Kasih & Verifikasi Pelapor",
           hint: "Verifikasi identitas mencegah laporan palsu dan melindungi keluarga.",
           fields: ["reporter_name", "reporter_relation", "contact_phone", "ktp", "bounty_idr", "consent"],
           body: (
@@ -122,7 +127,7 @@ export function MissingForm() {
               <div className="mt-[16px] rounded-card border border-line bg-panel p-[14px]">
                 <label className="flex cursor-pointer items-center justify-between gap-[12px]">
                   <span>
-                    <span className="block text-[13px] font-bold">Sertakan Imbalan (Bounty)</span>
+                    <span className="block text-[13px] font-bold">Sertakan Tanda Kasih (sukarela)</span>
                     <span className="block text-[11px] text-muted">Dana dipegang payment gateway hingga kasus selesai. Komisi platform {PRICING.COMMISSION_RATE * 100}%.</span>
                   </span>
                   <input type="checkbox" role="switch" checked={withBounty} onChange={(e) => setWithBounty(e.target.checked)} className="size-[18px] accent-fg" />
@@ -140,15 +145,18 @@ export function MissingForm() {
                 <input type="hidden" name="bounty_idr" value={withBounty ? bounty : 0} />
               </div>
 
-              <div className="mt-[16px] rounded-card border border-amber-600/50 bg-amber-950/20 p-[14px] text-[12px]">
-                <p className="font-bold tracking-[0.08em] text-amber-400">YANG AKAN DIBAYAR SETELAH KIRIM</p>
-                <dl className="mt-[8px] grid grid-cols-[1fr_auto] gap-y-[4px] text-muted">
-                  <dt>Biaya posting laporan</dt><dd className="text-right text-fg">{formatRupiah(fees.postFeeIdr)}</dd>
-                  {withBounty && (<><dt>Bounty</dt><dd className="text-right text-fg">{formatRupiah(fees.bountyIdr)}</dd>
-                  <dt>Komisi platform</dt><dd className="text-right text-fg">{formatRupiah(fees.commissionIdr)}</dd></>)}
-                  <dt className="font-bold text-fg">Total</dt><dd className="text-right font-bold text-fg">{formatRupiah(fees.totalIdr)}</dd>
-                </dl>
-              </div>
+              {withBounty ? (
+                <div className="mt-[16px] rounded-card border border-amber-600/50 bg-amber-950/20 p-[14px] text-[12px]">
+                  <p className="font-bold tracking-[0.08em] text-amber-400">YANG AKAN DIBAYAR SETELAH KIRIM</p>
+                  <dl className="mt-[8px] grid grid-cols-[1fr_auto] gap-y-[4px] text-muted">
+                    <dt>Tanda kasih</dt><dd className="text-right text-fg">{formatRupiah(fees.bountyIdr)}</dd>
+                    <dt>Komisi platform</dt><dd className="text-right text-fg">{formatRupiah(fees.commissionIdr)}</dd>
+                    <dt className="font-bold text-fg">Total</dt><dd className="text-right font-bold text-fg">{formatRupiah(fees.totalIdr)}</dd>
+                  </dl>
+                </div>
+              ) : (
+                <p className="mt-[16px] text-[12px] text-muted">Membuat laporan di REUNITE gratis. Laporan langsung masuk antrean verifikasi.</p>
+              )}
               <Consent />
             </>
           ),

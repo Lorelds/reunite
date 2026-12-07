@@ -2,7 +2,6 @@
 // bodies over 4.5 MB, so photos are re-encoded here before the form is sent.
 
 export const PHOTO_MAX_SIDE = 1600;
-export const MAX_PDF_BYTES = 3 * 1024 * 1024;
 
 async function loadImage(file: File) {
   const url = URL.createObjectURL(file);
@@ -41,6 +40,29 @@ export async function shrinkImage(file: File, maxSide = PHOTO_MAX_SIDE, quality 
   // Keep the original if it was already smaller (a small, well-compressed JPEG).
   if (blob.size >= file.size && file.type === "image/jpeg") return file;
   return new File([blob], renamed(file.name), { type: "image/jpeg" });
+}
+
+// A copy no one can un-blur: the image is reduced to a few dozen pixels and scaled
+// back up, so facial detail is gone from the file itself, not just hidden by CSS.
+export async function blurredCopy(file: File, maxSide = 800) {
+  const img = await loadImage(file);
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * scale);
+  const h = Math.round(img.naturalHeight * scale);
+  const tiny = document.createElement("canvas");
+  tiny.width = Math.max(1, Math.round(w / 40));
+  tiny.height = Math.max(1, Math.round(h / 40));
+  const t = tiny.getContext("2d")!;
+  t.imageSmoothingQuality = "high";
+  t.drawImage(img, 0, 0, tiny.width, tiny.height);
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const o = out.getContext("2d")!;
+  o.imageSmoothingEnabled = true;
+  o.imageSmoothingQuality = "high";
+  o.drawImage(tiny, 0, 0, w, h);
+  return new File([await toJpeg(out, 0.7)], renamed(file.name, "-blur"), { type: "image/jpeg" });
 }
 
 // Puts files back into an <input type="file"> so the form submits them.

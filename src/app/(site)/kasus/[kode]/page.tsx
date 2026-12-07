@@ -7,8 +7,7 @@ import { BlurredPhoto } from "@/components/blurred-photo";
 import { LocationMap } from "@/components/location-map";
 import { ShareCase } from "@/components/share-case";
 import { StatusBadge } from "@/components/status-badge";
-import { formatRupiah } from "@/lib/fees";
-import { formatEventDate, formatLongDate, getActiveBounty, getPublicReport, type Report } from "@/lib/reports";
+import { formatEventDate, formatLongDate, getClosedCase, getPublicReport, offersGiftOfThanks, type Report } from "@/lib/reports";
 import { HoaxReport } from "./hoax-report";
 
 function Facts({ items }: { items: [string, string | null][] }) {
@@ -26,8 +25,10 @@ function Facts({ items }: { items: [string, string | null][] }) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/kasus/[kode]">) {
-  const report = await getPublicReport((await params).kode);
-  return { title: report ? `${report.full_name ?? "Orang ditemukan"} · ${report.case_code} — REUNITE` : "Kasus tidak ditemukan" };
+  const { kode } = await params;
+  const report = await getPublicReport(kode);
+  if (report) return { title: `${report.full_name ?? "Orang ditemukan"} · ${report.case_code} — REUNITE` };
+  return { title: (await getClosedCase(kode)) ? "Kasus sudah ditutup — REUNITE" : "Kasus tidak ditemukan — REUNITE" };
 }
 
 export default function CasePage({ params }: PageProps<"/kasus/[kode]">) {
@@ -39,13 +40,18 @@ export default function CasePage({ params }: PageProps<"/kasus/[kode]">) {
 }
 
 async function Case({ params }: { params: PageProps<"/kasus/[kode]">["params"] }) {
-  const report = await getPublicReport((await params).kode);
-  if (!report) notFound();
+  const kode = (await params).kode;
+  const report = await getPublicReport(kode);
+  if (!report) {
+    const closed = await getClosedCase(kode);
+    if (!closed) notFound();
+    return <ClosedCase caseCode={closed.case_code} resolved={closed.status === "resolved"} />;
+  }
   return report.kind === "missing" ? <MissingCase report={report} /> : <FoundCase report={report} />;
 }
 
 async function MissingCase({ report }: { report: Report }) {
-  const bounty = await getActiveBounty(report.id);
+  const gift = await offersGiftOfThanks(report.id);
   const name = report.full_name ?? "Tanpa nama";
   return (
     <div className="mx-auto max-w-[1200px] px-[14px] pb-[60px] pt-[28px] desk:px-[34px] desk:pt-[42px]">
@@ -55,7 +61,7 @@ async function MissingCase({ report }: { report: Report }) {
           <div className="relative aspect-[490/402] overflow-hidden rounded-card bg-ink-raised">
             {report.photo_url && <Image src={report.photo_url} unoptimized={report.photo_url.startsWith("http")} alt={`Foto ${name}`} fill priority sizes="(min-width: 1024px) 490px, 100vw" className="object-cover" />}
           </div>
-          <LocationMap label="Lokasi terakhir" address={report.address} city={report.city} />
+          <LocationMap label="Lokasi terakhir" address={report.address} city={report.city} lat={report.lat} lng={report.lng} />
         </div>
 
         <div>
@@ -68,13 +74,10 @@ async function MissingCase({ report }: { report: Report }) {
             {report.age !== null ? `${report.age} tahun · ` : ""}Terakhir terlihat {formatLongDate(report.event_at)}
           </p>
 
-          {bounty && (
-            <div className="mt-[18px] flex items-center justify-between rounded-card border border-amber-600/60 bg-amber-950/25 px-[16px] py-[14px]">
-              <div>
-                <p className="text-[11px] font-bold tracking-[0.08em] text-amber-400">BOUNTY TERVERIFIKASI</p>
-                <p className="mt-[2px] text-[11px] text-muted">Dana dipegang payment gateway berizin hingga kasus selesai</p>
-              </div>
-              <p className="text-[17px] font-bold">{formatRupiah(bounty.amount_idr)}</p>
+          {gift && (
+            <div className="mt-[18px] rounded-card border border-amber-600/60 bg-amber-950/25 px-[16px] py-[14px]">
+              <p className="text-[11px] font-bold tracking-[0.08em] text-amber-400">TANDA KASIH</p>
+              <p className="mt-[2px] text-[12px] text-muted">Pelapor bersedia memberikan tanda kasih kepada orang yang membantu menemukan.</p>
             </div>
           )}
 
@@ -83,7 +86,7 @@ async function MissingCase({ report }: { report: Report }) {
             <Facts
               items={[
                 ["Jenis kelamin", report.gender],
-                ["Tinggi / berat", report.height_weight],
+                ["Tinggi / berat", [report.height_cm && `${report.height_cm} cm`, report.weight_kg && `${report.weight_kg} kg`].filter(Boolean).join(" · ") || null],
                 ["Warna rambut", report.hair],
                 ["Pakaian terakhir", report.clothing],
                 ["Ciri khusus", report.features],
@@ -155,21 +158,22 @@ function FoundCase({ report }: { report: Report }) {
 
       <div className="mt-[32px] grid gap-[32px] desk:grid-cols-[470px_1fr] desk:gap-[48px]">
         <div>
-          {report.photo_url &&
-            (report.face_blur ? (
-              <BlurredPhoto src={report.photo_url} alt={`Foto orang ditemukan, kasus ${report.case_code}`} />
-            ) : (
+          {report.face_blur ? (
+            <BlurredPhoto src={report.photo_url} reportId={report.id} alt={`Foto orang ditemukan, kasus ${report.case_code}`} />
+          ) : (
+            report.photo_url && (
               <div className="relative aspect-[490/600] overflow-hidden rounded-card bg-ink-raised">
                 <Image src={report.photo_url} unoptimized={report.photo_url.startsWith("http")} alt={`Foto ${report.full_name}`} fill priority sizes="(min-width: 1024px) 470px, 100vw" className="object-cover" />
               </div>
-            ))}
+            )
+          )}
         </div>
 
         <div>
           <StatusBadge kind="found" />
           <h2 className="mt-[16px] font-display text-[30px] tracking-[-0.02em]">{report.full_name ?? "Identitas belum diketahui"}</h2>
           <p className="mt-[6px] text-[13px] text-muted">
-            {unknown ? `Perkiraan ${report.gender?.toLowerCase() ?? ""}, ${report.age_range ?? "usia tidak diketahui"}` : `${report.age ?? report.age_range} tahun`}
+            {unknown ? `Perkiraan ${report.gender?.toLowerCase() ?? ""}, ${report.age_range ?? "usia tidak diketahui"}` : report.age !== null ? `${report.age} tahun` : report.age_range}
           </p>
 
           <section className="mt-[18px] overflow-hidden rounded-card border border-line bg-panel [&>dl>div:nth-child(-n+2)]:border-t-0">
@@ -192,7 +196,7 @@ function FoundCase({ report }: { report: Report }) {
           )}
 
           <div className="mt-[16px]">
-            <LocationMap label="Lokasi ditemukan" address={report.address} city={report.city} />
+            <LocationMap label="Lokasi ditemukan" address={report.address} city={report.city} lat={report.lat} lng={report.lng} />
           </div>
 
           <Link href={`/kasus/${report.case_code}/petunjuk`} className="btn btn-primary mt-[16px] w-full">
@@ -206,6 +210,22 @@ function FoundCase({ report }: { report: Report }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ClosedCase({ caseCode, resolved }: { caseCode: string; resolved: boolean }) {
+  return (
+    <div className="mx-auto max-w-[640px] px-[14px] py-[80px] text-center">
+      <p className="eyebrow text-[10px]">Kasus #{caseCode}</p>
+      <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.02em]">{resolved ? "Kasus ini sudah selesai." : "Laporan ini sudah ditarik."}</h1>
+      <p className="mt-[10px] text-[13px] text-muted">
+        {resolved
+          ? "Keluarga telah mengonfirmasi pertemuan kembali. Untuk melindungi privasinya, data dan foto tidak lagi ditampilkan."
+          : "Pelapor menarik laporan ini. Data dan fotonya tidak lagi ditampilkan."}{" "}
+        Terima kasih kepada semua yang ikut membagikan.
+      </p>
+      <Link href="/" className="btn btn-ghost mt-[20px]">Kembali ke direktori</Link>
     </div>
   );
 }

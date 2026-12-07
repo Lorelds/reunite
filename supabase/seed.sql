@@ -18,3 +18,9 @@ values
 
 insert into bounties (report_id, amount_idr, status, activated_at)
 values ('00000000-0000-4000-8000-000000000001', 5000000, 'active', now() - interval '9 days');
+
+-- Height and weight as numbers (20261209000000). The seed rows above still write the old text.
+update reports set
+  height_cm = substring(height_weight from '(\d{2,3})\s*cm')::smallint,
+  weight_kg = substring(height_weight from '(\d{1,3})\s*kg')::smallint
+where height_weight is not null;

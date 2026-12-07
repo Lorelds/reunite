@@ -1,10 +1,9 @@
 "use client";
 
-import { PRICING } from "@/config/pricing";
-import { formatRupiah } from "@/lib/fees";
 import { CITIES } from "@/lib/report-schema";
+import { PinPicker } from "@/components/pin-picker";
 import { submitReport } from "./actions";
-import { Consent, DocInput, Field, PhotoInput, Wizard } from "./wizard";
+import { Consent, DocInput, Field, PastDateTimeInput, PhotoInput, Wizard } from "./wizard";
 
 const grid = "grid gap-[16px] sm:grid-cols-2";
 
@@ -21,11 +20,11 @@ export function FoundForm() {
           fields: ["photo", "face_blur"],
           body: (
             <>
-              <PhotoInput name="photo" label="Unggah foto saat ditemukan" hint="JPG, PNG · Maks. 10 MB" accept="image/jpeg,image/png" />
+              <PhotoInput name="photo" blurredName="photo_blurred" label="Unggah foto saat ditemukan" hint="JPG, PNG · Maks. 10 MB" accept="image/jpeg,image/png" />
               <label className="mt-[14px] flex items-center justify-between gap-[12px] rounded-card border border-line bg-panel p-[14px]">
                 <span>
                   <span className="block text-[13px] font-bold">Blur wajah untuk privasi</span>
-                  <span className="block text-[11px] text-muted">Wajah disamarkan di halaman publik sampai pengunjung meminta melihatnya.</span>
+                  <span className="block text-[11px] text-muted">Halaman kasus menampilkan versi buram. Siapa pun tetap bisa membuka foto asli lewat tombol di halaman itu.</span>
                 </span>
                 <input type="checkbox" name="face_blur" defaultChecked className="size-[18px] accent-fg" />
               </label>
@@ -62,11 +61,11 @@ export function FoundForm() {
           label: "Lokasi",
           title: "Lokasi & Waktu Ditemukan",
           hint: "Di mana dan kapan orang ini ditemukan.",
-          fields: ["event_at", "city", "address"],
+          fields: ["event_at", "city", "address", "lat"],
           body: (
             <div className={grid}>
               <Field label="Waktu ditemukan" name="event_at" required>
-                <input id="event_at" name="event_at" type="datetime-local" required className="field" />
+                <PastDateTimeInput id="event_at" />
               </Field>
               <Field label="Kota" name="city" required>
                 <select id="city" name="city" required defaultValue="" className="field">
@@ -77,6 +76,7 @@ export function FoundForm() {
               <Field label="Lokasi ditemukan" name="address" required wide>
                 <input id="address" name="address" required maxLength={200} className="field" placeholder="Terminal Baranangsiang, Bogor" />
               </Field>
+              <PinPicker cityFieldId="city" />
             </div>
           ),
         },
@@ -111,9 +111,7 @@ export function FoundForm() {
                 </Field>
               </div>
               <div className="mt-[16px]"><DocInput name="ktp" /></div>
-              <p className="mt-[16px] text-[12px] text-muted">
-                Biaya posting laporan: <strong className="text-fg">{formatRupiah(PRICING.POST_FEE_IDR)}</strong>, dibayar setelah laporan dikirim.
-              </p>
+              <p className="mt-[16px] text-[12px] text-muted">Membuat laporan di REUNITE gratis.</p>
               <Consent />
             </>
           ),

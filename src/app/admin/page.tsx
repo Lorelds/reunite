@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { SubmitButton } from "@/components/submit-button";
+import { privatePhotoUrls } from "@/lib/case-closing";
 import { formatRupiah } from "@/lib/fees";
 import { formatEventDate, type Report } from "@/lib/reports";
 import { supabaseService } from "@/lib/supabase/server";
@@ -33,6 +34,8 @@ async function Queue() {
     .select("id", { count: "exact", head: true })
     .gte("created_at", hoursAgoIso(24));
 
+  // Blurred found-person photos: the moderator checks the original.
+  const originals = await privatePhotoUrls(rows.map((r) => r.photo_private_path ?? null), 300);
   const ktpUrls = await Promise.all(
     rows.map(async (r) => (r.ktp_path ? ((await db.storage.from("ktp").createSignedUrl(r.ktp_path, 300)).data?.signedUrl ?? null) : null)),
   );
@@ -58,7 +61,10 @@ async function Queue() {
           {rows.map((r, i) => (
             <li key={r.id} className="grid grid-cols-[120px_1fr_260px] gap-[18px] rounded-card border border-line bg-panel p-[16px]">
               <span className="relative block size-[120px] overflow-hidden rounded-[6px] bg-ink-raised">
-                {r.photo_url && <Image src={r.photo_url} alt="" fill sizes="120px" className="object-cover" unoptimized={r.photo_url.startsWith("http")} />}
+                {(() => {
+                  const photo = (r.photo_private_path && originals.get(r.photo_private_path)) || r.photo_url;
+                  return photo && <Image src={photo} alt="" fill sizes="120px" className="object-cover" unoptimized={photo.startsWith("http")} />;
+                })()}
               </span>
               <div className="text-[12px]">
                 <div className="flex items-center gap-[8px]">
@@ -80,7 +86,7 @@ async function Queue() {
                   ) : (
                     <span className="text-amber-400">Tanpa dokumen identitas</span>
                   )}
-                  {r.bounties && <span className="ml-[10px] text-amber-400">Bounty {formatRupiah(r.bounties.amount_idr)} ({r.bounties.status})</span>}
+                  {r.bounties && <span className="ml-[10px] text-amber-400">Tanda kasih {formatRupiah(r.bounties.amount_idr)} ({r.bounties.status === "active" ? "aktif" : r.bounties.status === "pending" ? "menunggu pembayaran" : r.bounties.status})</span>}
                 </p>
               </div>
               <div className="grid content-start gap-[8px]">
@@ -99,6 +105,8 @@ async function Queue() {
     </>
   );
 }
+
+export const instant = false;
 
 export default function AdminQueuePage() {
   return (
