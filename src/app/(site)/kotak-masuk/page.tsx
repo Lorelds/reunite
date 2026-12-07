@@ -64,7 +64,7 @@ async function Inbox({ searchParams }: PageProps<"/kotak-masuk">) {
           <p className="text-muted">Pengirim: <span className="text-fg">{open.sender_name ?? "Anonim"}</span></p>
           <p className="mt-[4px] text-muted">Kontak: <span className="text-fg">{open.contact ?? "tidak dicantumkan"}</span></p>
         </div>
-        <p className="mt-[14px] text-[11px] text-faint">Verifikasi petunjuk sebelum bertindak. Jika menyangkut keselamatan, hubungi polisi (110).</p>
+        <p className="mt-[14px] text-[11px] text-faint">Verifikasi petunjuk sebelum bertindak, dan jangan mentransfer uang kepada pengirimnya. Jika menyangkut keselamatan, hubungi polisi (110).</p>
       </article>
     </div>
   );
@@ -74,7 +74,7 @@ export default function InboxPage(props: PageProps<"/kotak-masuk">) {
   return (
     <div className="mx-auto max-w-[1100px] px-[14px] pb-[60px] pt-[32px] desk:px-[34px] desk:pt-[48px]">
       <header className="mb-[24px] border-b border-line pb-[24px]">
-        <p className="eyebrow text-[10px]">Encrypted Sighting Inbox</p>
+        <p className="eyebrow text-[10px]">Private Sighting Inbox</p>
         <h1 className="mt-[10px] font-display text-[30px] tracking-[-0.03em] desk:text-[40px]">Kotak Masuk Petunjuk</h1>
         <p className="mt-[8px] text-[13px] text-muted">Petunjuk dari masyarakat untuk laporan yang Anda buat.</p>
       </header>

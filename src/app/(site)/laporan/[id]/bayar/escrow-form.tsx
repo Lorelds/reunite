@@ -33,8 +33,8 @@ export function EscrowForm(p: Props) {
 
       <div className="rounded-card border border-line bg-panel p-[16px]">
         <div className="rounded-[6px] border border-found/40 bg-found/10 p-[12px]">
-          <p className="text-[12px] font-bold text-found">Dana dijamin payment gateway berizin</p>
-          <p className="mt-[2px] text-[11px] text-muted">REUNITE tidak menyimpan dana. Tanda kasih diteruskan ke penemu setelah keluarga mengonfirmasi pertemuan. Publik tidak melihat nominalnya.</p>
+          <p className="text-[12px] font-bold text-found">Dibayar lewat payment gateway</p>
+          <p className="mt-[2px] text-[11px] text-muted">Dana diterima REUNITE, lalu ditransfer admin ke penemu setelah keluarga mengonfirmasi pertemuan. Publik tidak melihat nominalnya.</p>
         </div>
         <label htmlFor="bounty-amount" className="eyebrow mt-[18px] block text-[10px]">Nominal tanda kasih</label>
         <div className="mt-[8px] flex items-center gap-[10px] rounded-[6px] border border-line bg-ink px-[14px] py-[12px]">

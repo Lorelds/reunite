@@ -25,6 +25,18 @@ for (const column of ["contact_phone", "ktp_path", "photo_private_path", "*"]) {
   console.log(`${ok ? "PASS" : "FAIL"}  select=${column}  -> HTTP ${r.status}${leaked ? " (private data returned)" : ""}`);
 }
 
+// 20261210000000: that a gift exists is public, its amount is not.
+const gift = await fetch(`${url}/rest/v1/bounties?select=amount_idr&limit=1`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+const giftOk = gift.status !== 200;
+if (!giftOk) failed = true;
+console.log(`${giftOk ? "PASS" : "FAIL"}  gift amount hidden  -> HTTP ${gift.status}`);
+
+// 20261211000000: nobody but the server learns which account filed a report.
+const owner = await select("reporter_id");
+const ownerOk = owner.status !== 200;
+if (!ownerOk) failed = true;
+console.log(`${ownerOk ? "PASS" : "FAIL"}  reporter account hidden  -> HTTP ${owner.status}`);
+
 const pub = await select("case_code,full_name,city,lat,lng");
 const pubOk = pub.status === 200 && Array.isArray(pub.body);
 if (!pubOk) failed = true;

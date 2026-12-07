@@ -80,14 +80,17 @@ export function MissingForm() {
           label: "Ciri Fisik",
           title: "Ciri Khusus & Pakaian Terakhir",
           hint: "Detail visual membantu masyarakat mengenali orang yang dicari.",
-          fields: ["features", "height_weight", "hair", "clothing", "chronology"],
+          fields: ["features", "height_cm", "weight_kg", "hair", "clothing", "chronology"],
           body: (
             <div className={grid}>
               <Field label="Ciri khusus" name="features" required wide>
                 <textarea id="features" name="features" required maxLength={500} className="field" placeholder="Tahi lalat di pipi kanan, tinggi sekitar 170 cm…" />
               </Field>
-              <Field label="Tinggi / berat" name="height_weight">
-                <input id="height_weight" name="height_weight" maxLength={60} className="field" placeholder="170 cm / ± 68 kg" />
+              <Field label="Tinggi (cm)" name="height_cm">
+                <input id="height_cm" name="height_cm" type="number" inputMode="numeric" min={30} max={250} step={1} className="field" placeholder="170" />
+              </Field>
+              <Field label="Berat (kg)" name="weight_kg">
+                <input id="weight_kg" name="weight_kg" type="number" inputMode="numeric" min={2} max={300} step={1} className="field" placeholder="68" />
               </Field>
               <Field label="Warna & model rambut" name="hair">
                 <input id="hair" name="hair" maxLength={60} className="field" placeholder="Hitam, pendek" />

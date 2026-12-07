@@ -18,7 +18,8 @@ export type Report = {
   city: string;
   address: string;
   features: string;
-  height_weight: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
   hair: string | null;
   clothing: string | null;
   chronology: string | null;
@@ -43,7 +44,7 @@ export type Report = {
 
 // Browsers may not read contact_phone or ktp_path (column grants, R-11), so name columns instead of "*".
 const PUBLIC_COLUMNS =
-  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_weight, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason, lat, lng";
+  "id, case_code, kind, status, full_name, age, age_range, gender, event_at, city, address, features, height_cm, weight_kg, hair, clothing, chronology, condition, shelter_name, shelter_address, reporter_name, reporter_relation, photo_url, face_blur, created_at, published_at, reject_reason, lat, lng";
 
 const PUBLIC_STATUSES: ReportStatus[] = ["published"];
 

@@ -38,7 +38,8 @@ export async function POST(request: Request) {
   }
 
   const n = MIDTRANS.safeParse(json);
-  const key = serverEnv().MIDTRANS_SERVER_KEY;
+  const env = serverEnv();
+  const key = env.MIDTRANS_SIGNATURE_KEY ?? env.MIDTRANS_SERVER_KEY;
   if (!n.success || !key) return NextResponse.json({ error: "invalid body" }, { status: 400 });
   if (!verifyMidtransSignature(n.data as MidtransNotification, key)) {
     return NextResponse.json({ error: "invalid signature" }, { status: 401 });

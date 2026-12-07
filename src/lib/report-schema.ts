@@ -65,6 +65,16 @@ const phone = z
   .transform((v) => v.replace(/[\s-]/g, ""))
   .refine((v) => /^(\+62|62|0)8\d{7,12}$/.test(v), "Nomor HP tidak valid. Contoh: 0812 3456 7890.");
 
+// Optional whole number; an empty box means unknown, not zero.
+const measure = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? Number(v) : null))
+    .refine((v) => v === null || (Number.isInteger(v) && v >= min && v <= max), message);
+
+const city = z.enum(CITIES, { message: "Pilih kota dari daftar." });
+
 const consent = z.literal("on", { message: "Anda harus menyetujui pernyataan data dan izin publikasi." });
 
 const eventAt = z
@@ -97,10 +107,11 @@ export const MISSING_REPORT = z.object({
   gender: z.enum(["Laki-laki", "Perempuan"], { message: "Pilih jenis kelamin." }),
   nationality: text(60).default("Indonesia"),
   event_at: eventAt,
-  city: required("Kota", 60),
+  city,
   address: required("Alamat / patokan lokasi", 200),
   features: required("Ciri khusus", 500),
-  height_weight: optional(60),
+  height_cm: measure(30, 250, "Tinggi harus 30–250 cm."),
+  weight_kg: measure(2, 300, "Berat harus 2–300 kg."),
   hair: optional(60),
   clothing: optional(300),
   chronology: optional(1500),
@@ -121,7 +132,7 @@ export const FOUND_REPORT = z.object({
   age_range: required("Perkiraan usia", 40),
   gender: z.enum(["Laki-laki", "Perempuan"], { message: "Pilih jenis kelamin." }),
   event_at: eventAt,
-  city: required("Kota", 60),
+  city,
   address: required("Lokasi ditemukan", 200),
   features: required("Ciri khusus", 500),
   clothing: optional(300),

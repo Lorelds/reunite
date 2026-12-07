@@ -86,7 +86,7 @@ async function Queue() {
                   ) : (
                     <span className="text-amber-400">Tanpa dokumen identitas</span>
                   )}
-                  {r.bounties && <span className="ml-[10px] text-amber-400">Bounty {formatRupiah(r.bounties.amount_idr)} ({r.bounties.status})</span>}
+                  {r.bounties && <span className="ml-[10px] text-amber-400">Tanda kasih {formatRupiah(r.bounties.amount_idr)} ({r.bounties.status === "active" ? "aktif" : r.bounties.status === "pending" ? "menunggu pembayaran" : r.bounties.status})</span>}
                 </p>
               </div>
               <div className="grid content-start gap-[8px]">
@@ -105,6 +105,8 @@ async function Queue() {
     </>
   );
 }
+
+export const instant = false;
 
 export default function AdminQueuePage() {
   return (

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { StatusBadge } from "@/components/status-badge";
-import { formatRupiah } from "@/lib/fees";
+import { formatRupiah, refundSummary } from "@/lib/fees";
 import { formatEventDate, type Report, type ReportStatus } from "@/lib/reports";
 import { currentUser, supabaseService } from "@/lib/supabase/server";
 import { privatePhotoUrls } from "@/lib/case-closing";
@@ -24,7 +24,7 @@ const BOUNTY_LABEL: Record<string, string> = { active: "aktif", pending: "menung
 type Row = Report & {
   bounties: { amount_idr: number; status: string } | null;
   sightings: { count: number }[];
-  payments: { status: string; refund_idr: number }[];
+  payments: { status: string; refund_idr: number; refund_reason: string | null }[];
 };
 
 async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
@@ -33,11 +33,11 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
   const paid = sp.bayar === "berhasil" || sp.transaction_status === "settlement" || sp.transaction_status === "capture";
   const awaiting = sp.transaction_status === "pending";
   const sent = sp.terkirim === "1";
-  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Penemu sudah diberi tahu untuk mengklaim tanda kasih; dana diserahkan setelah diverifikasi admin." : null;
+  const closed = sp.tutup === "selesai" ? "Kasus ditandai selesai. Data dan fotonya sudah ditarik dari publik." : sp.tutup === "arsip" ? "Laporan diarsipkan dan tidak lagi tampil di publik." : sp.tutup === "imbalan" ? "Kasus selesai. Belum ada notifikasi otomatis, jadi kabari penemu untuk masuk dan membuka Laporan Saya; dana diserahkan setelah diverifikasi admin." : null;
   const user = await currentUser();
   const { data } = await supabaseService()
     .from("reports")
-    .select("*, bounties(amount_idr, status), sightings(count), payments(status, refund_idr)")
+    .select("*, bounties(amount_idr, status), sightings(count), payments(status, refund_idr, refund_reason)")
     .eq("reporter_id", user!.id)
     .order("created_at", { ascending: false });
   const rows = (data ?? []) as Row[];
@@ -79,7 +79,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
       )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line desk:grid-cols-3">
         {[["Laporan aktif", String(active)], ["Petunjuk masuk", String(tips)], ["Tanda kasih aktif", formatRupiah(escrow)]].map(([k, v]) => (
-          <div key={k} className="bg-panel p-[16px]">
+          <div key={k} className="bg-panel p-[16px] last:col-span-2 desk:last:col-span-1">
             <dt className="text-[11px] text-muted">{k}</dt>
             <dd className="mt-[6px] font-display text-[24px]">{v}</dd>
           </div>
@@ -96,7 +96,7 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
           {rows.map((r) => {
             const [label, color] = STATUS_LABEL[r.status];
             const bounty = r.bounties;
-            const refunded = r.payments.reduce((n, p) => n + (p.status === "refunded" ? p.refund_idr : 0), 0);
+            const refunded = refundSummary(r.payments);
             const photo = r.photo_url ?? (r.photo_private_path ? privateUrls.get(r.photo_private_path) : undefined);
             return (
               <li key={r.id} className="grid gap-[14px] rounded-card border border-line bg-panel p-[14px] sm:grid-cols-[90px_1fr_auto] sm:items-center">
@@ -115,8 +115,11 @@ async function MyReports({ searchParams }: PageProps<"/laporan-saya">) {
                       Tanda kasih {formatRupiah(bounty.amount_idr)} · {BOUNTY_LABEL[bounty.status] ?? bounty.status}
                     </p>
                   )}
-                  {refunded > 0 && (
-                    <p className="mt-[4px] text-[12px] text-found">Dana dikembalikan {formatRupiah(refunded)} ke metode pembayaran asal</p>
+                  {refunded.sent > 0 && (
+                    <p className="mt-[4px] text-[12px] text-found">Dana dikembalikan {formatRupiah(refunded.sent)} ke metode pembayaran asal</p>
+                  )}
+                  {refunded.manual > 0 && (
+                    <p className="mt-[4px] text-[12px] text-amber-400">Pengembalian {formatRupiah(refunded.manual)} tidak bisa otomatis dan harus ditransfer manual oleh tim REUNITE</p>
                   )}
                   {r.status === "rejected" && r.reject_reason && <p className="mt-[4px] text-[12px] text-wanted">Alasan: {r.reject_reason}</p>}
                 </div>
